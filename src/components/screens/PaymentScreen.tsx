@@ -1,0 +1,296 @@
+import { ArrowLeft, Wallet, CreditCard, Shield, CheckCircle, AlertCircle } from 'lucide-react';
+import { useState } from 'react';
+
+export function PaymentScreen({ amount, onBack, onSuccess }: { 
+  amount: number; 
+  onBack: () => void;
+  onSuccess: () => void;
+}) {
+  const [selectedMethod, setSelectedMethod] = useState<'flooz' | 'tmoney' | 'wallet' | null>(null);
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [processing, setProcessing] = useState(false);
+  const [step, setStep] = useState<'select' | 'confirm' | 'processing'>('select');
+
+  const walletBalance = 2450000;
+  const escrowFee = Math.round(amount * 0.01); // 1% escrow fee
+  const totalAmount = amount + escrowFee;
+
+  const paymentMethods = [
+    {
+      id: 'flooz',
+      name: 'Flooz (Moov)',
+      icon: 'F',
+      color: 'from-[#00A859] to-[#008A48]',
+      textColor: 'text-[#00A859]',
+      bgColor: 'bg-[#00A859]',
+      available: true,
+    },
+    {
+      id: 'tmoney',
+      name: 'T-Money (Togocom)',
+      icon: 'T',
+      color: 'from-[#FF6B00] to-[#E66000]',
+      textColor: 'text-[#FF6B00]',
+      bgColor: 'bg-[#FF6B00]',
+      available: true,
+    },
+    {
+      id: 'wallet',
+      name: 'Wallet Elna Tech',
+      icon: '💰',
+      color: 'from-[#10B981] to-[#059669]',
+      textColor: 'text-[#10B981]',
+      bgColor: 'bg-[#10B981]',
+      available: walletBalance >= totalAmount,
+      balance: walletBalance,
+    },
+  ];
+
+  const handleProceedToConfirm = () => {
+    if (selectedMethod === 'wallet') {
+      setStep('confirm');
+    } else {
+      setStep('confirm');
+    }
+  };
+
+  const handleConfirmPayment = () => {
+    setProcessing(true);
+    setStep('processing');
+    
+    setTimeout(() => {
+      setProcessing(false);
+      onSuccess();
+    }, 3000);
+  };
+
+  return (
+    <div className="bg-gray-50 min-h-full">
+      {/* Header */}
+      <div className="bg-white px-6 pt-4 pb-4 border-b border-gray-200 sticky top-0 z-10">
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={onBack}
+            className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-gray-100"
+          >
+            <ArrowLeft className="w-5 h-5 text-gray-700" />
+          </button>
+          <h1 className="font-semibold text-gray-900">Paiement sécurisé</h1>
+        </div>
+      </div>
+
+      <div className="px-6 py-4">
+        {/* Amount Summary */}
+        <div className="bg-gradient-to-br from-[#10B981] to-[#059669] rounded-2xl p-6 mb-6 text-white">
+          <p className="text-white/80 text-sm mb-2">Montant à payer</p>
+          <div className="flex items-baseline gap-2 mb-4">
+            <span className="text-4xl font-bold">{totalAmount.toLocaleString()}</span>
+            <span className="text-lg">FCFA</span>
+          </div>
+          <div className="bg-white/10 backdrop-blur-sm rounded-lg p-3 space-y-2">
+            <div className="flex justify-between text-sm">
+              <span className="text-white/80">Commande</span>
+              <span>{amount.toLocaleString()} F</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-white/80">Frais séquestre (1%)</span>
+              <span>{escrowFee.toLocaleString()} F</span>
+            </div>
+          </div>
+        </div>
+
+        {step === 'select' && (
+          <>
+            {/* Escrow Info */}
+            <div className="bg-purple-50 border border-purple-200 rounded-xl p-4 mb-6">
+              <div className="flex items-start gap-3">
+                <Shield className="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="text-sm font-semibold text-purple-900 mb-1">
+                    Paiement 100% sécurisé
+                  </h3>
+                  <p className="text-xs text-purple-800">
+                    Votre argent est bloqué en séquestre et ne sera libéré au vendeur qu'après validation de livraison avec votre code OTP.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Payment Methods */}
+            <div className="mb-6">
+              <h3 className="font-semibold text-gray-900 mb-3">Choisissez votre mode de paiement</h3>
+              <div className="space-y-3">
+                {paymentMethods.map((method) => (
+                  <button
+                    key={method.id}
+                    onClick={() => method.available && setSelectedMethod(method.id as any)}
+                    disabled={!method.available}
+                    className={`w-full p-4 rounded-xl border-2 transition-all ${
+                      selectedMethod === method.id
+                        ? `border-${method.textColor} bg-${method.textColor}/5`
+                        : 'border-gray-200 hover:border-gray-300'
+                    } ${!method.available ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className={`w-12 h-12 bg-gradient-to-br ${method.color} rounded-xl flex items-center justify-center text-white text-xl font-bold flex-shrink-0`}>
+                        {method.icon}
+                      </div>
+                      <div className="flex-1 text-left">
+                        <p className="font-semibold text-gray-900">{method.name}</p>
+                        {method.id === 'wallet' && (
+                          <p className="text-xs text-gray-600 mt-1">
+                            Solde: {method.balance?.toLocaleString()} F
+                          </p>
+                        )}
+                        {!method.available && method.id === 'wallet' && (
+                          <p className="text-xs text-red-600 mt-1">Solde insuffisant</p>
+                        )}
+                      </div>
+                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
+                        selectedMethod === method.id
+                          ? `border-${method.textColor} ${method.bgColor}`
+                          : 'border-gray-300'
+                      }`}>
+                        {selectedMethod === method.id && (
+                          <CheckCircle className="w-4 h-4 text-white" />
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Phone Number Input (for mobile money) */}
+            {(selectedMethod === 'flooz' || selectedMethod === 'tmoney') && (
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Numéro de téléphone
+                </label>
+                <div className="flex gap-2">
+                  <div className="flex items-center gap-2 px-3 h-12 border border-gray-300 rounded-lg bg-gray-50">
+                    <span className="text-xl">🇹🇬</span>
+                    <span className="text-gray-700 font-medium">+228</span>
+                  </div>
+                  <input
+                    type="tel"
+                    value={phoneNumber}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/\D/g, '');
+                      if (value.length <= 8) {
+                        setPhoneNumber(value);
+                      }
+                    }}
+                    placeholder="00 00 00 00"
+                    maxLength={8}
+                    className="flex-1 h-12 px-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:border-transparent"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Continue Button */}
+            <button
+              onClick={handleProceedToConfirm}
+              disabled={!selectedMethod || ((selectedMethod === 'flooz' || selectedMethod === 'tmoney') && phoneNumber.length !== 8)}
+              className="w-full h-12 bg-[#10B981] text-white rounded-xl font-semibold hover:bg-[#059669] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Continuer
+            </button>
+          </>
+        )}
+
+        {step === 'confirm' && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-xl shadow-sm p-6">
+              <h3 className="font-semibold text-gray-900 mb-4">Confirmez votre paiement</h3>
+              
+              <div className="space-y-3 mb-6">
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-600">Méthode</span>
+                  <span className="text-sm font-medium text-gray-900">
+                    {paymentMethods.find(m => m.id === selectedMethod)?.name}
+                  </span>
+                </div>
+                {(selectedMethod === 'flooz' || selectedMethod === 'tmoney') && (
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Numéro</span>
+                    <span className="text-sm font-medium text-gray-900">+228 {phoneNumber}</span>
+                  </div>
+                )}
+                <div className="flex justify-between pt-3 border-t border-gray-200">
+                  <span className="text-sm font-semibold text-gray-900">Total</span>
+                  <span className="text-lg font-bold text-[#10B981]">{totalAmount.toLocaleString()} F</span>
+                </div>
+              </div>
+
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                <p className="text-xs text-blue-900">
+                  {selectedMethod === 'wallet' 
+                    ? '💡 Le montant sera débité de votre Wallet et placé en séquestre jusqu\'à validation de livraison.'
+                    : `💡 Vous allez recevoir une notification ${selectedMethod === 'flooz' ? 'Flooz' : 'T-Money'} pour confirmer le paiement.`
+                  }
+                </p>
+              </div>
+
+              <div className="flex gap-3">
+                <button 
+                  onClick={() => setStep('select')}
+                  className="flex-1 h-11 border-2 border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50"
+                >
+                  Retour
+                </button>
+                <button 
+                  onClick={handleConfirmPayment}
+                  className="flex-1 h-11 bg-[#10B981] text-white rounded-lg font-semibold hover:bg-[#059669] transition-colors"
+                >
+                  Confirmer
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 'processing' && (
+          <div className="bg-white rounded-xl shadow-sm p-8 text-center">
+            <div className="w-16 h-16 bg-[#10B981]/10 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
+              <Wallet className="w-8 h-8 text-[#10B981]" />
+            </div>
+            <h3 className="font-semibold text-gray-900 mb-2">Traitement en cours...</h3>
+            <p className="text-sm text-gray-600 mb-6">
+              {selectedMethod === 'wallet' 
+                ? 'Validation de votre paiement par Wallet'
+                : `Vérifiez votre téléphone pour la notification ${selectedMethod === 'flooz' ? 'Flooz' : 'T-Money'}`
+              }
+            </p>
+            <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+              <div className="h-full bg-[#10B981] rounded-full animate-[progress_2s_ease-in-out]" style={{
+                animation: 'progress 2s ease-in-out forwards',
+              }} />
+            </div>
+          </div>
+        )}
+
+        {/* Security Info */}
+        {step === 'select' && (
+          <div className="mt-6">
+            <div className="flex items-center justify-center gap-2 text-xs text-gray-600 mb-2">
+              <Shield className="w-4 h-4" />
+              <span>Paiement sécurisé par Elna Tech</span>
+            </div>
+            <p className="text-xs text-gray-500 text-center">
+              Vos données bancaires sont protégées et ne sont jamais stockées
+            </p>
+          </div>
+        )}
+      </div>
+
+      <style>{`
+        @keyframes progress {
+          from { width: 0%; }
+          to { width: 100%; }
+        }
+      `}</style>
+    </div>
+  );
+}

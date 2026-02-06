@@ -1,0 +1,345 @@
+import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Plus, Send, RefreshCw, Eye, EyeOff, QrCode, X, Camera } from 'lucide-react';
+import { useState } from 'react';
+
+export function WalletScreen({ onBack }: { onBack: () => void }) {
+  const [showBalance, setShowBalance] = useState(true);
+  const [activeTab, setActiveTab] = useState<'all' | 'in' | 'out'>('all');
+  const [showScanner, setShowScanner] = useState(false);
+
+  const walletData = {
+    balance: 2450000,
+    pendingIn: 125000,
+    pendingOut: 85000,
+    totalIn: 5670000,
+    totalOut: 3220000,
+  };
+
+  const transactions = [
+    {
+      id: 1,
+      type: 'in',
+      title: 'Paiement reçu',
+      description: 'Commande #TG-2390 - Boutique Kofi',
+      amount: 210000,
+      date: '20 Jan 2026',
+      time: '15:30',
+      status: 'completed',
+      method: 'escrow',
+    },
+    {
+      id: 2,
+      type: 'out',
+      title: 'Achat produit',
+      description: 'Commande #TG-2451 - Mamadou Store',
+      amount: -187250,
+      date: '24 Jan 2026',
+      time: '14:32',
+      status: 'escrow_held',
+      method: 'wallet',
+    },
+    {
+      id: 3,
+      type: 'in',
+      title: 'Recharge Flooz',
+      description: 'Depuis +228 90 12 34 56',
+      amount: 500000,
+      date: '18 Jan 2026',
+      time: '10:15',
+      status: 'completed',
+      method: 'flooz',
+    },
+    {
+      id: 4,
+      type: 'out',
+      title: 'Avance de trésorerie',
+      description: 'Demande #ADV-001',
+      amount: -150000,
+      date: '15 Jan 2026',
+      time: '09:00',
+      status: 'pending',
+      method: 'cash_advance',
+    },
+    {
+      id: 5,
+      type: 'in',
+      title: 'Remboursement',
+      description: 'Litige #TG-2301 résolu',
+      amount: 144000,
+      date: '12 Jan 2026',
+      time: '16:20',
+      status: 'completed',
+      method: 'refund',
+    },
+    {
+      id: 6,
+      type: 'out',
+      title: 'Frais escrow',
+      description: 'Commission transaction (1%)',
+      amount: -1850,
+      date: '24 Jan 2026',
+      time: '14:32',
+      status: 'completed',
+      method: 'fee',
+    },
+  ];
+
+  const filteredTransactions = transactions.filter(t => {
+    if (activeTab === 'all') return true;
+    return activeTab === 'in' ? t.type === 'in' : t.type === 'out';
+  });
+
+  const getStatusBadge = (status: string) => {
+    const badges: Record<string, { bg: string; text: string; label: string }> = {
+      completed: { bg: 'bg-green-100', text: 'text-green-700', label: 'Complété' },
+      pending: { bg: 'bg-yellow-100', text: 'text-yellow-700', label: 'En attente' },
+      escrow_held: { bg: 'bg-purple-100', text: 'text-purple-700', label: 'En séquestre' },
+    };
+    return badges[status] || badges.pending;
+  };
+
+  const getMethodIcon = (method: string) => {
+    const icons: Record<string, string> = {
+      flooz: '💚',
+      tmoney: '🧡',
+      wallet: '💰',
+      escrow: '🔒',
+      cash_advance: '💸',
+      refund: '↩️',
+      fee: '📊',
+    };
+    return icons[method] || '💳';
+  };
+
+  return (
+    <div className="bg-gray-50 min-h-full">
+      {/* Header */}
+      <div className="bg-gradient-to-br from-[#10B981] to-[#059669] px-6 pt-4 pb-8 rounded-b-3xl">
+        <div className="flex items-center justify-between mb-6">
+          <button
+            onClick={onBack}
+            className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/20 active:scale-95 transition-transform"
+          >
+            <ArrowLeft className="w-5 h-5 text-white" />
+          </button>
+          <h1 className="font-semibold text-white">Mon Wallet</h1>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowScanner(true)}
+              className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/20 active:scale-95 transition-transform"
+            >
+              <QrCode className="w-5 h-5 text-white" />
+            </button>
+            <button
+              onClick={() => setShowBalance(!showBalance)}
+              className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/20 active:scale-95 transition-transform"
+            >
+              {showBalance ? <Eye className="w-5 h-5 text-white" /> : <EyeOff className="w-5 h-5 text-white" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Balance Card */}
+        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6">
+          <p className="text-white/80 text-sm mb-2">Solde disponible</p>
+          <div className="flex items-baseline gap-2 mb-4">
+            {showBalance ? (
+              <>
+                <span className="text-4xl font-bold text-white">
+                  {walletData.balance.toLocaleString()}
+                </span>
+                <span className="text-lg text-white/90">FCFA</span>
+              </>
+            ) : (
+              <span className="text-4xl font-bold text-white">••••••</span>
+            )}
+          </div>
+
+          {/* Pending */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-white/10 rounded-lg p-2">
+              <p className="text-white/70 text-xs mb-1">En attente (entrées)</p>
+              <p className="text-white font-semibold">
+                {showBalance ? `+${walletData.pendingIn.toLocaleString()} F` : '••••'}
+              </p>
+            </div>
+            <div className="bg-white/10 rounded-lg p-2">
+              <p className="text-white/70 text-xs mb-1">Bloqué (escrow)</p>
+              <p className="text-white font-semibold">
+                {showBalance ? `${walletData.pendingOut.toLocaleString()} F` : '••••'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="px-6 -mt-4">
+        {/* Quick Actions */}
+        <div className="bg-white rounded-2xl shadow-sm p-4 mb-6">
+          <div className="grid grid-cols-4 gap-3">
+            <button className="group flex flex-col items-center gap-2 transition-transform hover:scale-105 active:scale-95">
+              <div className="w-12 h-12 bg-blue-100 group-hover:bg-blue-200 rounded-xl flex items-center justify-center transition-colors">
+                <Plus className="w-6 h-6 text-blue-600" />
+              </div>
+              <span className="text-xs text-gray-700 font-medium">Recharger</span>
+            </button>
+            <button className="group flex flex-col items-center gap-2 transition-transform hover:scale-105 active:scale-95">
+              <div className="w-12 h-12 bg-green-100 group-hover:bg-green-200 rounded-xl flex items-center justify-center transition-colors">
+                <Send className="w-6 h-6 text-green-600" />
+              </div>
+              <span className="text-xs text-gray-700 font-medium">Envoyer</span>
+            </button>
+            <button className="group flex flex-col items-center gap-2 transition-transform hover:scale-105 active:scale-95">
+              <div className="w-12 h-12 bg-purple-100 group-hover:bg-purple-200 rounded-xl flex items-center justify-center transition-colors">
+                <ArrowDownLeft className="w-6 h-6 text-purple-600" />
+              </div>
+              <span className="text-xs text-gray-700 font-medium">Retirer</span>
+            </button>
+            <button className="group flex flex-col items-center gap-2 transition-transform hover:scale-105 active:scale-95">
+              <div className="w-12 h-12 bg-orange-100 group-hover:bg-orange-200 rounded-xl flex items-center justify-center transition-colors">
+                <RefreshCw className="w-6 h-6 text-orange-600" />
+              </div>
+              <span className="text-xs text-gray-700 font-medium">Historique</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 gap-3 mb-6">
+          <div className="bg-white rounded-xl shadow-sm p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <ArrowDownLeft className="w-5 h-5 text-green-600" />
+              <span className="text-sm text-gray-600">Total reçu</span>
+            </div>
+            <p className="text-xl font-bold text-green-600">
+              {walletData.totalIn.toLocaleString()} F
+            </p>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <ArrowUpRight className="w-5 h-5 text-red-600" />
+              <span className="text-sm text-gray-600">Total dépensé</span>
+            </div>
+            <p className="text-xl font-bold text-red-600">
+              {walletData.totalOut.toLocaleString()} F
+            </p>
+          </div>
+        </div>
+
+        {/* Transactions */}
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold text-gray-900">Transactions</h3>
+            <button className="text-sm text-[#10B981] font-medium">Filtrer</button>
+          </div>
+
+          {/* Tabs */}
+          <div className="flex gap-2 mb-4">
+            <button
+              onClick={() => setActiveTab('all')}
+              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${activeTab === 'all'
+                ? 'bg-[#10B981] text-white'
+                : 'bg-white text-gray-700 border border-gray-200'
+                }`}
+            >
+              Toutes
+            </button>
+            <button
+              onClick={() => setActiveTab('in')}
+              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${activeTab === 'in'
+                ? 'bg-[#10B981] text-white'
+                : 'bg-white text-gray-700 border border-gray-200'
+                }`}
+            >
+              Entrées
+            </button>
+            <button
+              onClick={() => setActiveTab('out')}
+              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${activeTab === 'out'
+                ? 'bg-[#10B981] text-white'
+                : 'bg-white text-gray-700 border border-gray-200'
+                }`}
+            >
+              Sorties
+            </button>
+          </div>
+
+          {/* Transaction List */}
+          <div className="space-y-3 pb-6">
+            {filteredTransactions.map((transaction) => {
+              const status = getStatusBadge(transaction.status);
+              const icon = getMethodIcon(transaction.method);
+
+              return (
+                <div key={transaction.id} className="bg-white rounded-xl shadow-sm p-4">
+                  <div className="flex items-start gap-3">
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-xl ${transaction.type === 'in' ? 'bg-green-100' : 'bg-red-100'
+                      }`}>
+                      {icon}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between mb-1">
+                        <h4 className="font-semibold text-gray-900 text-sm">
+                          {transaction.title}
+                        </h4>
+                        <span className={`text-sm font-bold ${transaction.amount > 0 ? 'text-green-600' : 'text-red-600'
+                          }`}>
+                          {transaction.amount > 0 ? '+' : ''}{transaction.amount.toLocaleString()} F
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-600 mb-2">{transaction.description}</p>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-gray-500">
+                          {transaction.date} • {transaction.time}
+                        </span>
+                        <span className={`text-xs px-2 py-0.5 rounded-full ${status.bg} ${status.text}`}>
+                          {status.label}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      {/* Scanner Modal Overlay */}
+      {showScanner && (
+        <div className="fixed inset-0 z-50 bg-black flex flex-col animate-in fade-in duration-300">
+          <div className="p-4 flex justify-between items-center z-10">
+            <button
+              onClick={() => setShowScanner(false)}
+              className="w-10 h-10 rounded-full bg-black/50 flex items-center justify-center text-white backdrop-blur-md"
+            >
+              <X className="w-6 h-6" />
+            </button>
+            <span className="text-white font-medium">Scanner un code</span>
+            <div className="w-10" />
+          </div>
+
+          <div className="flex-1 relative flex items-center justify-center overflow-hidden">
+            {/* Camera simulation background */}
+            <div className="absolute inset-0 bg-gray-900">
+              <div className="w-full h-full opacity-30 animate-pulse bg-gradient-to-b from-transparent via-gray-800 to-transparent" />
+            </div>
+
+            {/* Scan Frame */}
+            <div className="relative w-64 h-64 border-2 border-white/50 rounded-3xl z-10">
+              <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-[#10B981] -mt-1 -ml-1 rounded-tl-xl" />
+              <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-[#10B981] -mt-1 -mr-1 rounded-tr-xl" />
+              <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-[#10B981] -mb-1 -ml-1 rounded-bl-xl" />
+              <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-[#10B981] -mb-1 -mr-1 rounded-br-xl" />
+
+              {/* Scan Line Animation */}
+              <div className="absolute top-0 left-0 right-0 h-1 bg-[#10B981] shadow-[0_0_20px_#10B981] animate-[scan_2s_linear_infinite]" />
+            </div>
+
+            <div className="absolute bottom-20 text-white/80 text-sm text-center px-8">
+              Placez le QR Code dans le cadre pour payer un marchand
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
