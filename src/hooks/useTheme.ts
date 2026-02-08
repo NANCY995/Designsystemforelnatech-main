@@ -5,7 +5,7 @@ export function useTheme() {
 
   // Initialize theme from localStorage or prefers-color-scheme
   useEffect(() => {
-    const saved = (typeof window !== 'undefined' && localStorage.getItem('theme')) as
+    const saved = (typeof window !== 'undefined' && window.localStorage && typeof window.localStorage.getItem === 'function' && window.localStorage.getItem('theme')) as
       | 'light'
       | 'dark'
       | null;
@@ -26,8 +26,10 @@ export function useTheme() {
     } else {
       document.documentElement.classList.remove('dark');
     }
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('theme', theme);
+    if (typeof window !== 'undefined' && window.localStorage && typeof window.localStorage.setItem === 'function') {
+      try {
+        window.localStorage.setItem('theme', theme);
+      } catch {}
     }
   }, [theme]);
 

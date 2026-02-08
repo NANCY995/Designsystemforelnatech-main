@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Home, Search, TrendingUp, ShoppingCart, User, CreditCard, Sun, Moon, ArrowLeft } from 'lucide-react';
+import { Home, Search, TrendingUp, ShoppingCart, User, CreditCard, Sun, Moon, ArrowLeft, FileText, Trash2, Clipboard } from 'lucide-react';
 import { HomeScreen } from './components/screens/HomeScreen';
 import { SearchScreen } from './components/screens/SearchScreen';
 import { PricesScreen } from './components/screens/PricesScreen';
@@ -16,6 +16,10 @@ import { AddProductScreen } from './components/screens/AddProductScreen';
 import SideNav from './components/Navigation/SideNav';
 import { useTheme } from './hooks/useTheme';
 import { Logo } from './components/Logo';
+import { ElnaAI } from './components/ElnaAI';
+import { OfflineBanner } from './components/OfflineIndicator';
+import { SyncManager } from './components/SyncManager';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from './components/ui/dialog';
 
 export type RouteKey =
   | 'home' | 'search' | 'prices' | 'credit' | 'orders' | 'profile' // Tabs
@@ -27,14 +31,23 @@ export interface AppNavigation {
 }
 
 export default function App() {
+  const safeLS = (typeof window !== 'undefined' && window.localStorage && typeof window.localStorage.getItem === 'function')
+    ? window.localStorage
+    : undefined;
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(() => {
-    return localStorage.getItem('onboarding_complete') === 'true';
+    try {
+      return safeLS?.getItem('onboarding_complete') === 'true';
+    } catch {
+      return false;
+    }
   });
 
   const [activeTab, setActiveTab] = useState<string>('home');
   const [currentRoute, setCurrentRoute] = useState<{ key: RouteKey; params?: any }>({ key: 'home' });
   const [cartCount, setCartCount] = useState(3);
   const { theme, toggle } = useTheme();
+  const [logs, setLogs] = useState<Array<{ ts: number; message: string }>>([]);
+  const [logsOpen, setLogsOpen] = useState(false);
 
   useEffect(() => {
     // Sync activeTab with currentRoute if it matches a tab
@@ -42,9 +55,19 @@ export default function App() {
       setActiveTab(currentRoute.key);
     }
   }, [currentRoute]);
+  useEffect(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem('elna_events') || '[]');
+      setLogs(list.slice(-50).reverse());
+    } catch {
+      setLogs([]);
+    }
+  }, [logsOpen]);
 
   const handleOnboardingComplete = () => {
-    localStorage.setItem('onboarding_complete', 'true');
+    try {
+      safeLS?.setItem('onboarding_complete', 'true');
+    } catch {}
     setHasCompletedOnboarding(true);
   };
 
@@ -128,6 +151,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-gray-50 transition-colors duration-200 dark:bg-gray-900">
+      <OfflineBanner />
+      <SyncManager />
       <header className="bg-white border-b border-gray-200 shadow-sm dark:bg-gray-800 dark:border-gray-700 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -138,14 +163,68 @@ export default function App() {
             <button
               onClick={toggle}
               aria-label="Toggle theme"
-              className="p-2 rounded-md bg-gray-100 dark:bg-gray-700 focus:outline-none hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+              className="p-2 rounded-md bg-gray-100 dark:bg-gray-700 focus:outline-none hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors relative overflow-hidden"
             >
-              {theme === 'dark' ? (
-                <Sun className="w-5 h-5 text-gray-100" />
-              ) : (
-                <Moon className="w-5 h-5 text-gray-600" />
-              )}
+              <div className="relative w-5 h-5">
+                <Sun className={`w-5 h-5 text-yellow-500 absolute top-0 left-0 transition-all duration-500 transform ${theme === 'dark' ? 'rotate-0 opacity-100 scale-100' : 'rotate-90 opacity-0 scale-50'}`} />
+                <Moon className={`w-5 h-5 text-gray-600 absolute top-0 left-0 transition-all duration-500 transform ${theme === 'dark' ? '-rotate-90 opacity-0 scale-50' : 'rotate-0 opacity-100 scale-100'}`} />
+              </div>
             </button>
+            <Dialog open={logsOpen} onOpenChange={setLogsOpen}>
+              <DialogTrigger asChild>
+                <button
+                  aria-label="Voir les logs"
+                  className="p-2 rounded-md bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                >
+                  <FileText className="w-5 h-5 text-gray-700 dark:text-gray-300" />
+                </button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Journal des événements</DialogTitle>
+                </DialogHeader>
+                <div className="max-h-[50vh] overflow-auto space-y-2">
+                  {logs.length === 0 && (
+                    <div className="text-sm text-gray-500">Aucun événement pour l’instant.</div>
+                  )}
+                  {logs.map((e, idx) => (
+                    <div key={idx} className="flex items-start gap-3 bg-gray-50 dark:bg-gray-800/50 rounded-md p-2">
+                      <span className="text-xs text-gray-500">{new Date(e.ts).toLocaleString()}</span>
+                      <span className="text-sm text-gray-900 dark:text-gray-100">{e.message}</span>
+                    </div>
+                  ))}
+                </div>
+                <DialogFooter>
+                  <div className="flex items-center justify-end gap-2 w-full">
+                    <button
+                      onClick={() => {
+                        try {
+                          const list = JSON.parse(localStorage.getItem('elna_events') || '[]');
+                          const text = list.map((x: any) => `${new Date(x.ts).toISOString()} - ${x.message}`).join('\n');
+                          navigator.clipboard.writeText(text);
+                        } catch {}
+                      }}
+                      className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-gray-100 hover:bg-gray-200 text-gray-800 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-100"
+                    >
+                      <Clipboard className="w-4 h-4" />
+                      Copier
+                    </button>
+                    <button
+                      onClick={() => {
+                        try {
+                          localStorage.setItem('elna_events', '[]');
+                          setLogs([]);
+                        } catch {}
+                      }}
+                      className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-red-600 hover:bg-red-700 text-white"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Effacer
+                    </button>
+                  </div>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
       </header>
@@ -185,7 +264,7 @@ export default function App() {
           })}
         </div>
       </nav>
+      <ElnaAI />
     </div>
   );
 }
-

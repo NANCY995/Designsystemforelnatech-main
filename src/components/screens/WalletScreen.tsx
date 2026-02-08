@@ -1,89 +1,132 @@
 import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Plus, Send, RefreshCw, Eye, EyeOff, QrCode, X, Camera } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+
+// Default data (fallback)
+const DEFAULT_WALLET_DATA = {
+  balance: 2450000,
+  pendingIn: 125000,
+  pendingOut: 85000,
+  totalIn: 5670000,
+  totalOut: 3220000,
+};
+
+const DEFAULT_TRANSACTIONS = [
+  {
+    id: 1,
+    type: 'in',
+    title: 'Paiement reçu',
+    description: 'Commande #TG-2390 - Boutique Kofi',
+    amount: 210000,
+    date: '20 Jan 2026',
+    time: '15:30',
+    status: 'completed',
+    method: 'escrow',
+  },
+  {
+    id: 2,
+    type: 'out',
+    title: 'Achat produit',
+    description: 'Commande #TG-2451 - Mamadou Store',
+    amount: -187250,
+    date: '24 Jan 2026',
+    time: '14:32',
+    status: 'escrow_held',
+    method: 'wallet',
+  },
+  {
+    id: 3,
+    type: 'in',
+    title: 'Recharge Flooz',
+    description: 'Depuis +228 90 12 34 56',
+    amount: 500000,
+    date: '18 Jan 2026',
+    time: '10:15',
+    status: 'completed',
+    method: 'flooz',
+  },
+  {
+    id: 4,
+    type: 'out',
+    title: 'Avance de trésorerie',
+    description: 'Demande #ADV-001',
+    amount: -150000,
+    date: '15 Jan 2026',
+    time: '09:00',
+    status: 'pending',
+    method: 'cash_advance',
+  },
+  {
+    id: 5,
+    type: 'in',
+    title: 'Remboursement',
+    description: 'Litige #TG-2301 résolu',
+    amount: 144000,
+    date: '12 Jan 2026',
+    time: '16:20',
+    status: 'completed',
+    method: 'refund',
+  },
+  {
+    id: 6,
+    type: 'out',
+    title: 'Frais escrow',
+    description: 'Commission transaction (1%)',
+    amount: -1850,
+    date: '24 Jan 2026',
+    time: '14:32',
+    status: 'completed',
+    method: 'fee',
+  },
+];
 
 export function WalletScreen({ onBack }: { onBack: () => void }) {
+  const isOnline = useOnlineStatus();
   const [showBalance, setShowBalance] = useState(true);
   const [activeTab, setActiveTab] = useState<'all' | 'in' | 'out'>('all');
   const [showScanner, setShowScanner] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const walletData = {
-    balance: 2450000,
-    pendingIn: 125000,
-    pendingOut: 85000,
-    totalIn: 5670000,
-    totalOut: 3220000,
-  };
+  // Persistent State
+  const [walletData, setWalletData] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('walletData');
+      return saved ? JSON.parse(saved) : DEFAULT_WALLET_DATA;
+    }
+    return DEFAULT_WALLET_DATA;
+  });
 
-  const transactions = [
-    {
-      id: 1,
-      type: 'in',
-      title: 'Paiement reçu',
-      description: 'Commande #TG-2390 - Boutique Kofi',
-      amount: 210000,
-      date: '20 Jan 2026',
-      time: '15:30',
-      status: 'completed',
-      method: 'escrow',
-    },
-    {
-      id: 2,
-      type: 'out',
-      title: 'Achat produit',
-      description: 'Commande #TG-2451 - Mamadou Store',
-      amount: -187250,
-      date: '24 Jan 2026',
-      time: '14:32',
-      status: 'escrow_held',
-      method: 'wallet',
-    },
-    {
-      id: 3,
-      type: 'in',
-      title: 'Recharge Flooz',
-      description: 'Depuis +228 90 12 34 56',
-      amount: 500000,
-      date: '18 Jan 2026',
-      time: '10:15',
-      status: 'completed',
-      method: 'flooz',
-    },
-    {
-      id: 4,
-      type: 'out',
-      title: 'Avance de trésorerie',
-      description: 'Demande #ADV-001',
-      amount: -150000,
-      date: '15 Jan 2026',
-      time: '09:00',
-      status: 'pending',
-      method: 'cash_advance',
-    },
-    {
-      id: 5,
-      type: 'in',
-      title: 'Remboursement',
-      description: 'Litige #TG-2301 résolu',
-      amount: 144000,
-      date: '12 Jan 2026',
-      time: '16:20',
-      status: 'completed',
-      method: 'refund',
-    },
-    {
-      id: 6,
-      type: 'out',
-      title: 'Frais escrow',
-      description: 'Commission transaction (1%)',
-      amount: -1850,
-      date: '24 Jan 2026',
-      time: '14:32',
-      status: 'completed',
-      method: 'fee',
-    },
-  ];
+  const [transactions, setTransactions] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('walletTransactions');
+      return saved ? JSON.parse(saved) : DEFAULT_TRANSACTIONS;
+    }
+    return DEFAULT_TRANSACTIONS;
+  });
 
-  const filteredTransactions = transactions.filter(t => {
+  // Simulate Data Fetching & Caching
+  useEffect(() => {
+    if (isOnline) {
+      setIsLoading(true);
+      // Simulate API call
+      const timer = setTimeout(() => {
+        // Here we would fetch real data. For demo, we just use defaults or slightly randomized data if we wanted.
+        // We'll stick to defaults to keep it stable, but we "refresh" the cache.
+        localStorage.setItem('walletData', JSON.stringify(DEFAULT_WALLET_DATA));
+        localStorage.setItem('walletTransactions', JSON.stringify(DEFAULT_TRANSACTIONS));
+        
+        // Update state (in a real app, this would be the new data from API)
+        setWalletData(DEFAULT_WALLET_DATA);
+        setTransactions(DEFAULT_TRANSACTIONS);
+        
+        setIsLoading(false);
+      }, 1500); // 1.5s simulated network delay
+
+      return () => clearTimeout(timer);
+    }
+  }, [isOnline]);
+
+  const filteredTransactions = transactions.filter((t: any) => {
     if (activeTab === 'all') return true;
     return activeTab === 'in' ? t.type === 'in' : t.type === 'out';
   });
@@ -111,9 +154,9 @@ export function WalletScreen({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <div className="bg-gray-50 min-h-full">
+    <div className="bg-gray-50 min-h-full pb-20">
       {/* Header */}
-      <div className="bg-gradient-to-br from-[#10B981] to-[#059669] px-6 pt-4 pb-8 rounded-b-3xl">
+      <div className="bg-gradient-to-br from-[#10B981] to-[#059669] px-6 pt-4 pb-8 rounded-b-3xl transition-all duration-500">
         <div className="flex items-center justify-between mb-6">
           <button
             onClick={onBack}
@@ -121,7 +164,10 @@ export function WalletScreen({ onBack }: { onBack: () => void }) {
           >
             <ArrowLeft className="w-5 h-5 text-white" />
           </button>
-          <h1 className="font-semibold text-white">Mon Wallet</h1>
+          <h1 className="font-semibold text-white flex items-center gap-2">
+            Mon Wallet
+            {isLoading && <RefreshCw className="w-3 h-3 text-white animate-spin" />}
+          </h1>
           <div className="flex gap-2">
             <button
               onClick={() => setShowScanner(true)}
@@ -139,12 +185,15 @@ export function WalletScreen({ onBack }: { onBack: () => void }) {
         </div>
 
         {/* Balance Card */}
-        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6">
+        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 relative overflow-hidden">
+          {/* Shine effect */}
+          <div className="absolute top-0 right-0 -mr-10 -mt-10 w-40 h-40 bg-white/5 rounded-full blur-3xl" />
+          
           <p className="text-white/80 text-sm mb-2">Solde disponible</p>
           <div className="flex items-baseline gap-2 mb-4">
             {showBalance ? (
               <>
-                <span className="text-4xl font-bold text-white">
+                <span className="text-4xl font-bold text-white tracking-tight">
                   {walletData.balance.toLocaleString()}
                 </span>
                 <span className="text-lg text-white/90">FCFA</span>
@@ -265,12 +314,12 @@ export function WalletScreen({ onBack }: { onBack: () => void }) {
 
           {/* Transaction List */}
           <div className="space-y-3 pb-6">
-            {filteredTransactions.map((transaction) => {
+            {filteredTransactions.map((transaction: any) => {
               const status = getStatusBadge(transaction.status);
               const icon = getMethodIcon(transaction.method);
 
               return (
-                <div key={transaction.id} className="bg-white rounded-xl shadow-sm p-4">
+                <div key={transaction.id} className="bg-white rounded-xl shadow-sm p-4 animate-in slide-in-from-bottom-2 duration-300">
                   <div className="flex items-start gap-3">
                     <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-xl ${transaction.type === 'in' ? 'bg-green-100' : 'bg-red-100'
                       }`}>

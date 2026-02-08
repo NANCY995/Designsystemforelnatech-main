@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Button, StyleSheet } from 'react-native';
-import { login, signup } from './src/services/authService';
-import { upsertProfile } from './src/services/dbService';
-import Constants from 'expo-constants';
+import { View, Text, TextInput, Button, StyleSheet, ScrollView } from 'react-native';
 
 export default function App() {
   const [email, setEmail] = useState('');
@@ -13,13 +10,13 @@ export default function App() {
   const handleLogin = async () => {
     try {
       setLoading(true);
-      const cred = await login(email, password);
-      setUserEmail(cred.user?.email ?? 'user');
-      // Upsert profile into Supabase
-      await upsertProfile(cred.user);
+      // Simulation d'un login
+      setTimeout(() => {
+        setUserEmail(email);
+        setLoading(false);
+      }, 1000);
     } catch (e) {
       console.error('Login error', e);
-    } finally {
       setLoading(false);
     }
   };
@@ -27,49 +24,159 @@ export default function App() {
   const handleSignup = async () => {
     try {
       setLoading(true);
-      const cred = await signup(email, password);
-      setUserEmail(cred.user?.email ?? 'user');
-      await upsertProfile(cred.user);
+      // Simulation d'un signup
+      setTimeout(() => {
+        setUserEmail(email);
+        setLoading(false);
+      }, 1000);
     } catch (e) {
       console.error('Signup error', e);
-    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Expo App - Auth Demo</Text>
-      <TextInput
-        placeholder="Email"
-        value={email}
-        onChangeText={setEmail}
-        style={styles.input}
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
-      <TextInput
-        placeholder="Password"
-        value={password}
-        onChangeText={setPassword}
-        style={styles.input}
-        secureTextEntry
-      />
-      <View style={styles.row}>
-        <Button title="Login" onPress={handleLogin} disabled={loading} />
-        <Button title="Signup" onPress={handleSignup} disabled={loading} />
+    <ScrollView style={styles.container}>
+      <View style={styles.content}>
+        <Text style={styles.title}>🎨 Design System Elna Tech</Text>
+        <Text style={styles.subtitle}>Application Mobile Demo</Text>
+        
+        <View style={styles.form}>
+          <TextInput
+            placeholder="Email"
+            value={email}
+            onChangeText={setEmail}
+            style={styles.input}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+          <TextInput
+            placeholder="Password"
+            value={password}
+            onChangeText={setPassword}
+            style={styles.input}
+            secureTextEntry
+          />
+          <View style={styles.buttonRow}>
+            <Button 
+              title="Login" 
+              onPress={handleLogin} 
+              disabled={loading}
+              color="#10B981"
+            />
+            <Button 
+              title="Signup" 
+              onPress={handleSignup} 
+              disabled={loading}
+              color="#3B82F6"
+            />
+          </View>
+        </View>
+
+        {userEmail && (
+          <View style={styles.statusCard}>
+            <Text style={styles.statusTitle}>✅ Connecté!</Text>
+            <Text style={styles.statusText}>Bienvenue: {userEmail}</Text>
+          </View>
+        )}
+
+        <View style={styles.features}>
+          <Text style={styles.featuresTitle}>🚀 Fonctionnalités</Text>
+          <Text style={styles.featureItem}>• Design System moderne</Text>
+          <Text style={styles.featureItem}>• Interface responsive</Text>
+          <Text style={styles.featureItem}>• Navigation intuitive</Text>
+          <Text style={styles.featureItem}>• Composants réutilisables</Text>
+        </View>
       </View>
-      {userEmail && (
-        <Text style={styles.status}>Connecté en tant que: {userEmail}</Text>
-      )}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, marginTop: 50 },
-  title: { fontSize: 20, fontWeight: '600', marginBottom: 12 },
-  input: { height: 40, borderColor: '#ccc', borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, marginVertical: 8 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  status: { marginTop: 12, fontSize: 14 },
+  container: {
+    flex: 1,
+    backgroundColor: '#f9fafb',
+  },
+  content: {
+    padding: 20,
+    paddingTop: 60,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 8,
+    color: '#1f2937',
+  },
+  subtitle: {
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 32,
+    color: '#6b7280',
+  },
+  form: {
+    backgroundColor: 'white',
+    padding: 20,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    marginBottom: 24,
+  },
+  input: {
+    height: 48,
+    borderColor: '#e5e7eb',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    marginVertical: 8,
+    fontSize: 16,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 16,
+  },
+  statusCard: {
+    backgroundColor: '#ecfdf5',
+    padding: 20,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#10b981',
+    marginBottom: 24,
+  },
+  statusTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#065f46',
+    marginBottom: 4,
+  },
+  statusText: {
+    fontSize: 16,
+    color: '#047857',
+  },
+  features: {
+    backgroundColor: 'white',
+    padding: 20,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  featuresTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 12,
+    color: '#1f2937',
+  },
+  featureItem: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#4b5563',
+    marginBottom: 4,
+  },
 });

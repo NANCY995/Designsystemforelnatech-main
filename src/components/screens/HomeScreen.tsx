@@ -1,12 +1,11 @@
-import { Bell, MapPin, TrendingUp, TrendingDown, Star, Package, ChevronRight } from 'lucide-react';
+import { Bell, MapPin, TrendingUp, TrendingDown, Star, Package, ChevronRight, RefreshCw, WifiOff } from 'lucide-react';
+import { useProductCache } from '../../hooks/useProductCache';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 
 
 export function HomeScreen({ onNavigate }: { onNavigate: (route: any, params?: any) => void }) {
-  const trendingProducts = [
-    { name: 'Riz parfumé 50kg', price: 29500, oldPrice: 35000, trend: 'down', change: -15, merchant: 'Mamadou Store', zone: 'Tokoin', sector: 'Alimentation' },
-    { name: 'Huile végétale 20L', price: 52000, oldPrice: 48000, trend: 'up', change: 8, merchant: 'Fatou SARL', zone: 'Adidogomé', sector: 'Alimentation' },
-    { name: 'Ciment 50kg', price: 4500, trend: 'stable', change: 0, merchant: 'Koffi Distrib', zone: 'Agoè', sector: 'Construction' },
-  ];
+  const { products: trendingProducts, loading, lastUpdated, refresh } = useProductCache();
+  const isOnline = useOnlineStatus();
 
   const recentOrders = [
     { id: 'TG-2451', status: 'En livraison', amount: 187250, items: 2 },
@@ -121,40 +120,66 @@ export function HomeScreen({ onNavigate }: { onNavigate: (route: any, params?: a
         {/* Price Alerts */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold text-gray-900">Prix du jour</h2>
-            <button onClick={() => onNavigate('prices')} className="text-sm text-[#10B981] font-medium">Tout voir</button>
+            <div className="flex items-center gap-2">
+              <h2 className="font-semibold text-gray-900">Prix du jour</h2>
+              {!isOnline && (
+                <span className="text-[10px] bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <WifiOff className="w-3 h-3" />
+                  Mode Hors-ligne
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              {lastUpdated && (
+                <span className="text-[10px] text-gray-400">
+                  MAJ: {new Date(lastUpdated).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                </span>
+              )}
+              <button onClick={() => onNavigate('prices')} className="text-sm text-[#10B981] font-medium">Tout voir</button>
+            </div>
           </div>
+          
           <div className="space-y-3">
-            {trendingProducts.map((product, index) => (
-              <div key={index} className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer active:scale-[0.99] transition-transform duration-200">
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-gray-900 text-sm mb-1">{product.name}</h3>
-                    <div className="flex items-center gap-2 text-xs text-gray-600">
-                      <MapPin className="w-3 h-3" />
-                      <span>{product.merchant} • {product.zone}</span>
+            {loading && trendingProducts.length === 0 ? (
+              // Skeleton loading
+              [1, 2, 3].map(i => (
+                <div key={i} className="bg-white rounded-xl p-4 shadow-sm animate-pulse">
+                  <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                  <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                </div>
+              ))
+            ) : (
+              trendingProducts.slice(0, 3).map((product, index) => (
+                <div key={index} className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer active:scale-[0.99] transition-transform duration-200">
+                  <div className="flex items-start justify-between mb-2">
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-gray-900 text-sm mb-1">{product.name}</h3>
+                      <div className="flex items-center gap-2 text-xs text-gray-600">
+                        <MapPin className="w-3 h-3" />
+                        <span>{product.merchant} • {product.zone}</span>
+                      </div>
+                    </div>
+                    <div className={`flex items-center gap-1 px-2 py-1 rounded-full ${product.trend === 'down' ? 'bg-green-100 text-green-700' :
+                      product.trend === 'up' ? 'bg-red-100 text-red-700' :
+                        'bg-gray-100 text-gray-700'
+                      }`}>
+                      {product.trend === 'down' ? <TrendingDown className="w-3 h-3" /> :
+                        product.trend === 'up' ? <TrendingUp className="w-3 h-3" /> : null}
+                      <span className="text-xs font-semibold">
+                        {product.change && product.change > 0 ? '+' : ''}{product.change}%
+                      </span>
                     </div>
                   </div>
-                  <div className={`flex items-center gap-1 px-2 py-1 rounded-full ${product.trend === 'down' ? 'bg-green-100 text-green-700' :
-                    product.trend === 'up' ? 'bg-red-100 text-red-700' :
-                      'bg-gray-100 text-gray-700'
-                    }`}>
-                    {product.trend === 'down' ? <TrendingDown className="w-3 h-3" /> :
-                      product.trend === 'up' ? <TrendingUp className="w-3 h-3" /> : null}
-                    <span className="text-xs font-semibold">
-                      {product.change > 0 ? '+' : ''}{product.change}%
-                    </span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-2xl font-bold text-[#10B981]">{product.price.toLocaleString()}</span>
+                    <span className="text-sm text-gray-500">FCFA</span>
+                    {product.oldPrice && (
+                      <span className="text-sm text-gray-400 line-through ml-auto">{product.oldPrice.toLocaleString()}</span>
+                    )}
                   </div>
                 </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-bold text-[#10B981]">{product.price.toLocaleString()}</span>
-                  <span className="text-sm text-gray-500">FCFA</span>
-                  {product.oldPrice && (
-                    <span className="text-sm text-gray-400 line-through ml-auto">{product.oldPrice.toLocaleString()}</span>
-                  )}
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 

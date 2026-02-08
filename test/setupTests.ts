@@ -1,6 +1,8 @@
 // Global test setup (Vitest + React Testing Library)
 // You can add global mocks here if needed
 
+import '@testing-library/jest-dom';
+
 // Ensure localStorage exists in tests
 let localStorageMock: any;
 try {

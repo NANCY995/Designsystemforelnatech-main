@@ -1,60 +1,30 @@
-import { TrendingUp, TrendingDown, Minus, MapPin, Clock, CheckCircle } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, MapPin, Clock, CheckCircle, RefreshCw, WifiOff } from 'lucide-react';
 import { AreaChart, Area, XAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { useProductCache } from '../../hooks/useProductCache';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 
 export function PricesScreen() {
-  const priceData = [
-    {
-      product: 'Riz Parfumé 50kg',
-      currentPrice: 29500,
-      avgPrice: 32000,
-      minPrice: 28000,
-      maxPrice: 36000,
-      trend: 'down',
-      change: -8,
-      vendors: 12,
-      lastUpdate: '2h',
-      bestDeal: {
-        merchant: 'Mamadou Store',
-        zone: 'Tokoin',
-        price: 28000,
-        verified: true,
-      },
+  const { products, loading, lastUpdated, simulateServerUpdate } = useProductCache();
+  const isOnline = useOnlineStatus();
+
+  // Transform products for display in this specific screen
+  const priceData = products.map(p => ({
+    product: p.name,
+    currentPrice: p.price,
+    avgPrice: Math.round(p.price * 1.05), // Simulated avg
+    minPrice: Math.round(p.price * 0.95), // Simulated min
+    maxPrice: Math.round(p.price * 1.15), // Simulated max
+    trend: p.trend || 'stable',
+    change: p.change || 0,
+    vendors: Math.floor(Math.random() * 10) + 5,
+    lastUpdate: lastUpdated ? new Date(lastUpdated).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Maintenant',
+    bestDeal: {
+      merchant: p.merchant,
+      zone: p.zone,
+      price: p.price,
+      verified: true,
     },
-    {
-      product: 'Huile Végétale 20L',
-      currentPrice: 52000,
-      avgPrice: 48000,
-      minPrice: 46000,
-      maxPrice: 54000,
-      trend: 'up',
-      change: 12,
-      vendors: 8,
-      lastUpdate: '1h',
-      bestDeal: {
-        merchant: 'Grace Trading',
-        zone: 'Nyékonakpoé',
-        price: 46000,
-        verified: true,
-      },
-    },
-    {
-      product: 'Sucre Blanc 50kg',
-      currentPrice: 42000,
-      avgPrice: 42000,
-      minPrice: 40000,
-      maxPrice: 44000,
-      trend: 'stable',
-      change: 0,
-      vendors: 15,
-      lastUpdate: '30min',
-      bestDeal: {
-        merchant: 'Koffi Distrib',
-        zone: 'Agoè',
-        price: 40000,
-        verified: false,
-      },
-    },
-  ];
+  }));
 
   const priceHistory = [
     { day: 'Lun', value: 65 },
@@ -69,9 +39,27 @@ export function PricesScreen() {
   return (
     <div className="bg-gray-50 min-h-full">
       {/* Header */}
-      <div className="bg-gradient-to-br from-[#10B981] to-[#059669] px-6 pt-4 pb-6 rounded-b-3xl">
-        <h1 className="text-xl font-semibold text-white mb-2">Transparence des Prix</h1>
-        <p className="text-white/80 text-sm">Prix vérifiés par nos agents terrain</p>
+      <div className="bg-gradient-to-br from-[#10B981] to-[#059669] px-6 pt-4 pb-6 rounded-b-3xl sticky top-0 z-10">
+        <div className="flex justify-between items-start mb-2">
+          <h1 className="text-xl font-semibold text-white">Transparence des Prix</h1>
+          <button 
+              onClick={simulateServerUpdate}
+              disabled={!isOnline}
+              className={`p-2 rounded-full bg-white/20 text-white hover:bg-white/30 transition-colors ${loading ? 'animate-spin' : ''}`}
+              title="Actualiser les prix"
+            >
+              <RefreshCw className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="flex justify-between items-center">
+          <p className="text-white/80 text-sm">Prix vérifiés par nos agents terrain</p>
+          {!isOnline && (
+            <span className="text-[10px] bg-white/20 text-white px-2 py-1 rounded-full flex items-center gap-1 backdrop-blur-sm">
+              <WifiOff className="w-3 h-3" />
+              Hors-ligne
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="px-6 -mt-3">
@@ -104,7 +92,7 @@ export function PricesScreen() {
                     <h3 className="font-semibold text-gray-900 mb-1">{item.product}</h3>
                     <div className="flex items-center gap-2 text-xs text-gray-600">
                       <Clock className="w-3 h-3" />
-                      <span>Mis à jour il y a {item.lastUpdate}</span>
+                      <span>Mis à jour à {item.lastUpdate}</span>
                     </div>
                   </div>
                   <div className={`flex items-center gap-1 px-2 py-1 rounded-full ${item.trend === 'down' ? 'bg-green-100 text-green-700' :
@@ -115,7 +103,7 @@ export function PricesScreen() {
                       item.trend === 'up' ? <TrendingUp className="w-3 h-3" /> :
                         <Minus className="w-3 h-3" />}
                     <span className="text-xs font-semibold">
-                      {item.change > 0 ? '+' : ''}{item.change}%
+                      {item.change && item.change > 0 ? '+' : ''}{item.change}%
                     </span>
                   </div>
                 </div>

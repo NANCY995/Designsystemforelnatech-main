@@ -1,75 +1,151 @@
 import { Package, Clock, CheckCircle, AlertCircle, MapPin, Phone, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+
+type ActiveOrder = {
+  id: string;
+  status: 'in_delivery' | 'escrow';
+  statusLabel: string;
+  date: string;
+  items: { name: string; qty: number; price: number }[];
+  subtotal: number;
+  delivery: number;
+  total: number;
+  merchant: string;
+  zone: string;
+  deliveryAddress: string;
+  escrowStatus: 'held' | 'released' | 'pending';
+  otpRequired: boolean;
+};
+
+type CompletedOrder = {
+  id: string;
+  status: 'delivered' | 'disputed';
+  statusLabel: string;
+  date: string;
+  items: { name: string; qty: number; price: number }[];
+  total: number;
+  merchant: string;
+  canReorder?: boolean;
+  disputeReason?: string;
+};
+
+type Order = ActiveOrder | CompletedOrder;
+
+function isActiveOrder(order: Order): order is ActiveOrder {
+  return order.status === 'in_delivery' || order.status === 'escrow';
+}
+
+const DEFAULT_ACTIVE_ORDERS: ActiveOrder[] = [
+  {
+    id: 'TG-2451',
+    status: 'in_delivery',
+    statusLabel: 'En livraison',
+    date: '24 jan 2026',
+    items: [
+      { name: 'Riz parfumé 50kg', qty: 3, price: 29500 },
+      { name: 'Huile végétale 20L', qty: 2, price: 48000 },
+    ],
+    subtotal: 185250,
+    delivery: 2000,
+    total: 187250,
+    merchant: 'Mamadou Store',
+    zone: 'Tokoin',
+    deliveryAddress: 'Marché Adidogomé, Stand B12',
+    escrowStatus: 'held',
+    otpRequired: true,
+  },
+  {
+    id: 'TG-2450',
+    status: 'escrow',
+    statusLabel: 'Paiement sécurisé',
+    date: '23 jan 2026',
+    items: [
+      { name: 'Sucre blanc 50kg', qty: 5, price: 42000 },
+    ],
+    subtotal: 210000,
+    delivery: 1500,
+    total: 211500,
+    merchant: 'Koffi Distrib',
+    zone: 'Agoè',
+    deliveryAddress: 'Boutique Centre-ville',
+    escrowStatus: 'held',
+    otpRequired: false,
+  },
+];
+
+const DEFAULT_COMPLETED_ORDERS: CompletedOrder[] = [
+  {
+    id: 'TG-2390',
+    status: 'delivered',
+    statusLabel: 'Livrée',
+    date: '20 jan 2026',
+    items: [
+      { name: 'Farine de blé 50kg', qty: 4, price: 38500 },
+    ],
+    total: 154000,
+    merchant: 'Grace Trading',
+    canReorder: true,
+  },
+  {
+    id: 'TG-2301',
+    status: 'disputed',
+    statusLabel: 'Litige en cours',
+    date: '18 jan 2026',
+    items: [
+      { name: 'Huile végétale 20L', qty: 3, price: 48000 },
+    ],
+    total: 144000,
+    merchant: 'ABC Commerce',
+    disputeReason: 'Produit endommagé à la livraison',
+  },
+];
 
 export function OrdersScreen({ onNavigate }: { onNavigate?: (route: any, params?: any) => void }) {
   const [activeTab, setActiveTab] = useState('active');
+  const isOnline = useOnlineStatus();
+  const [activeOrders, setActiveOrders] = useState<ActiveOrder[]>(DEFAULT_ACTIVE_ORDERS);
+  const [completedOrders, setCompletedOrders] = useState<CompletedOrder[]>(DEFAULT_COMPLETED_ORDERS);
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
-  const activeOrders = [
-    {
-      id: 'TG-2451',
-      status: 'in_delivery',
-      statusLabel: 'En livraison',
-      date: '24 jan 2026',
-      items: [
-        { name: 'Riz parfumé 50kg', qty: 3, price: 29500 },
-        { name: 'Huile végétale 20L', qty: 2, price: 48000 },
-      ],
-      subtotal: 185250,
-      delivery: 2000,
-      total: 187250,
-      merchant: 'Mamadou Store',
-      zone: 'Tokoin',
-      deliveryAddress: 'Marché Adidogomé, Stand B12',
-      escrowStatus: 'held',
-      otpRequired: true,
-    },
-    {
-      id: 'TG-2450',
-      status: 'escrow',
-      statusLabel: 'Paiement sécurisé',
-      date: '23 jan 2026',
-      items: [
-        { name: 'Sucre blanc 50kg', qty: 5, price: 42000 },
-      ],
-      subtotal: 210000,
-      delivery: 1500,
-      total: 211500,
-      merchant: 'Koffi Distrib',
-      zone: 'Agoè',
-      deliveryAddress: 'Boutique Centre-ville',
-      escrowStatus: 'held',
-      otpRequired: false,
-    },
-  ];
+  // Chargement des données depuis le cache au démarrage
+  useEffect(() => {
+    const loadCachedData = () => {
+      try {
+        const cachedActive = localStorage.getItem('orders_active');
+        const cachedCompleted = localStorage.getItem('orders_completed');
+        const cachedUpdate = localStorage.getItem('orders_last_updated');
 
-  const completedOrders = [
-    {
-      id: 'TG-2390',
-      status: 'delivered',
-      statusLabel: 'Livrée',
-      date: '20 jan 2026',
-      items: [
-        { name: 'Farine de blé 50kg', qty: 4, price: 38500 },
-      ],
-      total: 154000,
-      merchant: 'Grace Trading',
-      canReorder: true,
-    },
-    {
-      id: 'TG-2301',
-      status: 'disputed',
-      statusLabel: 'Litige en cours',
-      date: '18 jan 2026',
-      items: [
-        { name: 'Huile végétale 20L', qty: 3, price: 48000 },
-      ],
-      total: 144000,
-      merchant: 'ABC Commerce',
-      disputeReason: 'Produit endommagé à la livraison',
-    },
-  ];
+        if (cachedActive) setActiveOrders(JSON.parse(cachedActive));
+        if (cachedCompleted) setCompletedOrders(JSON.parse(cachedCompleted));
+        if (cachedUpdate) setLastUpdated(cachedUpdate);
+      } catch (error) {
+        console.error('Erreur lors du chargement du cache commandes:', error);
+      }
+    };
 
-  const orders = activeTab === 'active' ? activeOrders : completedOrders;
+    loadCachedData();
+  }, []);
+
+  // Simulation de mise à jour des données quand on est en ligne
+  useEffect(() => {
+    if (isOnline) {
+      // Simuler une requête API
+      const timer = setTimeout(() => {
+        // Mise à jour du cache avec les données "fraîches"
+        localStorage.setItem('orders_active', JSON.stringify(DEFAULT_ACTIVE_ORDERS));
+        localStorage.setItem('orders_completed', JSON.stringify(DEFAULT_COMPLETED_ORDERS));
+        
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setLastUpdated(now);
+        localStorage.setItem('orders_last_updated', now);
+      }, 2000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [isOnline]);
+
+  const orders: Order[] = activeTab === 'active' ? activeOrders : completedOrders;
 
   return (
     <div className="bg-gray-50 min-h-full">
@@ -125,7 +201,7 @@ export function OrdersScreen({ onNavigate }: { onNavigate?: (route: any, params?
               </div>
 
               {/* Escrow Badge */}
-              {order.escrowStatus === 'held' && (
+              {isActiveOrder(order) && order.escrowStatus === 'held' && (
                 <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 mb-3">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0">
@@ -161,7 +237,7 @@ export function OrdersScreen({ onNavigate }: { onNavigate?: (route: any, params?
               {/* Merchant Info */}
               <div className="flex items-center gap-2 text-xs text-gray-600 mb-3">
                 <MapPin className="w-3 h-3" />
-                <span>{order.merchant} • {order.zone || 'Zone non spécifiée'}</span>
+                <span>{order.merchant} • {'zone' in order ? order.zone : 'Zone non spécifiée'}</span>
               </div>
 
               {/* Total */}
@@ -173,7 +249,7 @@ export function OrdersScreen({ onNavigate }: { onNavigate?: (route: any, params?
 
             {/* Actions */}
             <div className="p-4 bg-gray-50">
-              {order.status === 'in_delivery' && order.otpRequired && (
+              {isActiveOrder(order) && order.status === 'in_delivery' && order.otpRequired && (
                 <div className="mb-3">
                   <button className="w-full h-11 bg-[#10B981] text-white rounded-xl font-semibold hover:bg-[#059669] transition-colors">
                     Entrer le code de livraison
@@ -191,7 +267,7 @@ export function OrdersScreen({ onNavigate }: { onNavigate?: (route: any, params?
                 </div>
               )}
 
-              {order.status === 'disputed' && (
+              {order.status === 'disputed' && 'disputeReason' in order && (
                 <div className="mb-3">
                   <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-2">
                     <p className="text-xs font-semibold text-red-900 mb-1">Raison du litige:</p>
@@ -206,7 +282,7 @@ export function OrdersScreen({ onNavigate }: { onNavigate?: (route: any, params?
                 </div>
               )}
 
-              {order.canReorder && (
+              {'canReorder' in order && order.canReorder && (
                 <button className="w-full h-10 border-2 border-[#10B981] text-[#10B981] rounded-lg text-sm font-semibold hover:bg-[#10B981]/10 transition-colors mb-2">
                   Commander à nouveau
                 </button>

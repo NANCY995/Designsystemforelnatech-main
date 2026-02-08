@@ -1,59 +1,19 @@
-import { Search, MapPin, Star, TrendingUp, Filter, ChevronLeft } from 'lucide-react';
+import { Search, MapPin, Star, TrendingUp, Filter, ChevronLeft, WifiOff, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import { useProductCache } from '../../hooks/useProductCache';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 
 export function SearchScreen({ onNavigate }: { onNavigate?: (route: any, params?: any) => void }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  const { products, loading, lastUpdated, simulateServerUpdate } = useProductCache();
+  const isOnline = useOnlineStatus();
 
-  const products = [
-    {
-      id: 1,
-      name: 'Riz Parfumé 50kg',
-      category: 'Céréales',
-      price: 29500,
-      oldPrice: 35000,
-      discount: 15,
-      merchant: 'Mamadou Store',
-      zone: 'Tokoin',
-      rating: 4.8,
-      stock: 85,
-      image: '🌾',
-    },
-    {
-      id: 2,
-      name: 'Huile Végétale 20L',
-      category: 'Huiles',
-      price: 48000,
-      merchant: 'Fatou SARL',
-      zone: 'Adidogomé',
-      rating: 4.6,
-      stock: 28,
-      stockLow: true,
-      image: '🫒',
-    },
-    {
-      id: 3,
-      name: 'Sucre Blanc 50kg',
-      category: 'Sucre',
-      price: 42000,
-      merchant: 'Koffi Distrib',
-      zone: 'Agoè',
-      rating: 4.7,
-      stock: 45,
-      image: '🧂',
-    },
-    {
-      id: 4,
-      name: 'Farine de Blé 50kg',
-      category: 'Céréales',
-      price: 38500,
-      merchant: 'Grace Trading',
-      zone: 'Nyékonakpoé',
-      rating: 4.5,
-      stock: 62,
-      image: '🌾',
-    },
-  ];
+  // Filter products based on search
+  const filteredProducts = products.filter(p => 
+    p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    p.category?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   const recentSearches = ['Riz 50kg', 'Huile végétale', 'Sucre'];
   const categories = ['Céréales', 'Huiles', 'Sucre', 'Boissons', 'Épices'];
@@ -61,8 +21,26 @@ export function SearchScreen({ onNavigate }: { onNavigate?: (route: any, params?
   return (
     <div className="bg-gray-50 min-h-full">
       {/* Header */}
-      <div className="bg-white px-6 pt-4 pb-4 border-b border-gray-200">
-        <h1 className="text-xl font-semibold text-gray-900 mb-4">Rechercher</h1>
+      <div className="bg-white px-6 pt-4 pb-4 border-b border-gray-200 sticky top-0 z-10">
+        <div className="flex justify-between items-center mb-4">
+          <h1 className="text-xl font-semibold text-gray-900">Rechercher</h1>
+          <div className="flex gap-2">
+             {!isOnline && (
+                <span className="text-[10px] bg-gray-200 text-gray-600 px-2 py-1 rounded-full flex items-center gap-1">
+                  <WifiOff className="w-3 h-3" />
+                  Hors-ligne
+                </span>
+              )}
+            <button 
+              onClick={simulateServerUpdate}
+              disabled={!isOnline}
+              className={`p-2 rounded-full ${isOnline ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-400'} transition-colors`}
+              title="Simuler une mise à jour serveur"
+            >
+              <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        </div>
 
         {/* Search Bar */}
         <div className="relative mb-4">
@@ -94,7 +72,7 @@ export function SearchScreen({ onNavigate }: { onNavigate?: (route: any, params?
           ))}
         </div>
       </div>
-
+      
       {/* Filter Panel */}
       {showFilters && (
         <div className="bg-white border-b border-gray-200 px-6 py-4">
@@ -149,7 +127,7 @@ export function SearchScreen({ onNavigate }: { onNavigate?: (route: any, params?
       <div className="px-6 py-4">
         <div className="flex items-center justify-between mb-4">
           <p className="text-sm text-gray-600">
-            <span className="font-semibold text-gray-900">{products.length}</span> produits trouvés
+            <span className="font-semibold text-gray-900">{filteredProducts.length}</span> produits trouvés
           </p>
           <button className="text-sm text-[#10B981] font-medium flex items-center gap-1">
             <TrendingUp className="w-4 h-4" />
@@ -158,7 +136,7 @@ export function SearchScreen({ onNavigate }: { onNavigate?: (route: any, params?
         </div>
 
         <div className="space-y-3 pb-6">
-          {products.map((product) => (
+          {filteredProducts.map((product) => (
             <div
               key={product.id}
               onClick={() => onNavigate && onNavigate('product-detail', { id: product.id })}
@@ -167,15 +145,12 @@ export function SearchScreen({ onNavigate }: { onNavigate?: (route: any, params?
               <div className="flex gap-4 p-4">
                 {/* Product Image */}
                 <div className="w-20 h-20 bg-gradient-to-br from-amber-100 to-orange-200 rounded-xl flex items-center justify-center text-3xl flex-shrink-0 relative">
-                  {product.image}
-                  {product.discount && (
+                  {/* Map emojis based on category if needed, or use generic */}
+                  {product.category === 'Huiles' ? '🫒' : product.category === 'Sucre' ? '🧂' : '🌾'}
+                  
+                  {product.change && product.change < 0 && (
                     <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
-                      -{product.discount}%
-                    </span>
-                  )}
-                  {product.stockLow && (
-                    <span className="absolute -bottom-1 -right-1 bg-orange-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
-                      Stock ↓
+                      {product.change}%
                     </span>
                   )}
                 </div>
@@ -186,7 +161,7 @@ export function SearchScreen({ onNavigate }: { onNavigate?: (route: any, params?
                     <h3 className="font-semibold text-gray-900 text-sm">{product.name}</h3>
                     <div className="flex items-center gap-1">
                       <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                      <span className="text-xs font-semibold text-gray-900">{product.rating}</span>
+                      <span className="text-xs font-semibold text-gray-900">4.5</span>
                     </div>
                   </div>
 
@@ -198,43 +173,21 @@ export function SearchScreen({ onNavigate }: { onNavigate?: (route: any, params?
                   </div>
 
                   <div className="flex items-baseline gap-2 mb-2">
-                    <span className="text-xl font-bold text-[#10B981]">{product.price.toLocaleString()}</span>
-                    <span className="text-xs text-gray-500">FCFA</span>
+                    <span className="text-lg font-bold text-[#10B981]">{product.price.toLocaleString()} F</span>
                     {product.oldPrice && (
-                      <span className="text-xs text-gray-400 line-through">{product.oldPrice.toLocaleString()}</span>
+                      <span className="text-xs text-gray-400 line-through">{product.oldPrice.toLocaleString()} F</span>
                     )}
-                  </div>
-
-                  {/* Stock Indicator */}
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 h-1 bg-gray-200 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${product.stock > 60 ? 'bg-green-500' :
-                            product.stock > 30 ? 'bg-yellow-500' :
-                              'bg-orange-500'
-                          }`}
-                        style={{ width: `${product.stock}%` }}
-                      />
-                    </div>
-                    <span className="text-xs text-gray-600">{product.stock} en stock</span>
                   </div>
                 </div>
               </div>
-
-              {/* Action Button */}
-              <div className="px-4 pb-4">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onNavigate && onNavigate('product-detail', { id: product.id });
-                  }}
-                  className="w-full h-10 bg-[#10B981] text-white rounded-lg text-sm font-medium hover:bg-[#059669] transition-colors"
-                >
-                  Ajouter au panier
-                </button>
-              </div>
             </div>
           ))}
+          
+          {filteredProducts.length === 0 && (
+            <div className="text-center py-10">
+              <p className="text-gray-500">Aucun produit trouvé.</p>
+            </div>
+          )}
         </div>
       </div>
     </div>

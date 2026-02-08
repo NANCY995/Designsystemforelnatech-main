@@ -14,15 +14,15 @@
     "web": { "favicon": "./assets/favicon.png" },
     "extra": {
       "firebaseConfig": {
-        "apiKey": "",
-        "authDomain": "",
-        "projectId": "",
-        "storageBucket": "",
-        "messagingSenderId": "",
-        "appId": ""
+        "apiKey": "AIzaSyDummyKeyForTesting1234567890",
+        "authDomain": "elna-test.firebaseapp.com",
+        "projectId": "elna-test",
+        "storageBucket": "elna-test.appspot.com",
+        "messagingSenderId": "123456789012",
+        "appId": "1:123456789012:web:abcdef1234567890"
       },
-      "supabaseUrl": "",
-      "supabaseAnonKey": ""
+      "supabaseUrl": "https://test.supabase.co",
+      "supabaseAnonKey": "test-anon-key"
     }
   }
 }
