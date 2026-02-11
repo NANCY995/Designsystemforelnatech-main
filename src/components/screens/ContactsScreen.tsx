@@ -1,7 +1,7 @@
-import { Search, Star, MapPin, Phone, MessageCircle, ChevronRight, UserPlus, TrendingUp } from 'lucide-react';
+import { ArrowLeft, Search, Star, MapPin, Phone, MessageCircle, ChevronRight, UserPlus, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 
-export function ContactsScreen() {
+export function ContactsScreen({ onBack }: { onBack: () => void }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'suppliers' | 'clients'>('all');
 
@@ -85,7 +85,7 @@ export function ContactsScreen() {
 
   const filteredContacts = contacts.filter(contact => {
     const matchesSearch = contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         contact.category.toLowerCase().includes(searchQuery.toLowerCase());
+      contact.category.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesTab = activeTab === 'all' || contact.type === activeTab.replace('s', '');
     return matchesSearch && matchesTab;
   });
@@ -100,8 +100,16 @@ export function ContactsScreen() {
   return (
     <div className="bg-gray-50 min-h-full">
       {/* Header */}
-      <div className="bg-gradient-to-br from-[#10B981] to-[#059669] px-6 pt-4 pb-6 rounded-b-3xl">
-        <h1 className="text-xl font-semibold text-white mb-2">Carnet d'adresses</h1>
+      <div className="bg-gradient-to-br from-[#10B981] to-[#059669] px-6 pt-4 pb-6 rounded-b-3xl text-white">
+        <div className="flex items-center gap-3 mb-2">
+          <button
+            onClick={onBack}
+            className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/20 hover:bg-white/30 transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <h1 className="text-xl font-semibold">Carnet d'adresses</h1>
+        </div>
         <p className="text-white/80 text-sm">Vos contacts professionnels B2B</p>
       </div>
 
@@ -157,31 +165,28 @@ export function ContactsScreen() {
         <div className="flex gap-2 mb-4">
           <button
             onClick={() => setActiveTab('all')}
-            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'all'
-                ? 'bg-[#10B981] text-white'
-                : 'bg-white text-gray-700 border border-gray-200'
-            }`}
+            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${activeTab === 'all'
+              ? 'bg-[#10B981] text-white'
+              : 'bg-white text-gray-700 border border-gray-200'
+              }`}
           >
             Tous ({contacts.length})
           </button>
           <button
             onClick={() => setActiveTab('suppliers')}
-            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'suppliers'
-                ? 'bg-[#10B981] text-white'
-                : 'bg-white text-gray-700 border border-gray-200'
-            }`}
+            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${activeTab === 'suppliers'
+              ? 'bg-[#10B981] text-white'
+              : 'bg-white text-gray-700 border border-gray-200'
+              }`}
           >
             Fournisseurs ({stats.totalSuppliers})
           </button>
           <button
             onClick={() => setActiveTab('clients')}
-            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'clients'
-                ? 'bg-[#10B981] text-white'
-                : 'bg-white text-gray-700 border border-gray-200'
-            }`}
+            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${activeTab === 'clients'
+              ? 'bg-[#10B981] text-white'
+              : 'bg-white text-gray-700 border border-gray-200'
+              }`}
           >
             Clients ({stats.totalClients})
           </button>
@@ -193,11 +198,10 @@ export function ContactsScreen() {
             <div key={contact.id} className="bg-white rounded-xl shadow-sm overflow-hidden">
               <div className="p-4">
                 <div className="flex items-start gap-3 mb-3">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold relative ${
-                    contact.type === 'supplier' 
-                      ? 'bg-gradient-to-br from-blue-500 to-blue-600'
-                      : 'bg-gradient-to-br from-[#10B981] to-[#059669]'
-                  }`}>
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold relative ${contact.type === 'supplier'
+                    ? 'bg-gradient-to-br from-blue-500 to-blue-600'
+                    : 'bg-gradient-to-br from-[#10B981] to-[#059669]'
+                    }`}>
                     {contact.avatar}
                     {contact.verified && (
                       <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center border-2 border-white">
@@ -208,11 +212,10 @@ export function ContactsScreen() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-semibold text-gray-900 text-sm">{contact.name}</h3>
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${
-                        contact.type === 'supplier'
-                          ? 'bg-blue-100 text-blue-700'
-                          : 'bg-green-100 text-green-700'
-                      }`}>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${contact.type === 'supplier'
+                        ? 'bg-blue-100 text-blue-700'
+                        : 'bg-green-100 text-green-700'
+                        }`}>
                         {contact.type === 'supplier' ? 'Fournisseur' : 'Client'}
                       </span>
                     </div>

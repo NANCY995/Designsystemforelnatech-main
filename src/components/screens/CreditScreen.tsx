@@ -1,9 +1,12 @@
-import { TrendingUp, Calendar, CheckCircle, Clock, AlertCircle, ChevronRight, Award } from 'lucide-react';
+import { TrendingUp, Calendar, CheckCircle, Clock, AlertCircle, ChevronRight, Award, PlusCircle } from 'lucide-react';
+import { useBusinessIntelligence } from '../../hooks/useBusinessIntelligence';
 
-export function CreditScreen() {
+export function CreditScreen({ onNavigate }: { onNavigate: (route: any, params?: any) => void }) {
+  const bi = useBusinessIntelligence();
+
   const creditProfile = {
-    score: 92,
-    grade: 'A+',
+    score: bi.creditScore,
+    grade: bi.creditGrade,
     totalLimit: 500000,
     used: 150000,
     available: 350000,
@@ -115,7 +118,7 @@ export function CreditScreen() {
               <span>Prochain palier: {creditProfile.nextTier.score}</span>
             </div>
             <div className="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
-              <div 
+              <div
                 className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all"
                 style={{ width: `${creditProfile.score}%` }}
               />
@@ -142,13 +145,13 @@ export function CreditScreen() {
           </div>
 
           <div className="pt-4 border-t border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-900">Conditions actuelles</p>
-                <p className="text-xs text-gray-600">{creditProfile.paymentTerms}</p>
-              </div>
-              <TrendingUp className="w-5 h-5 text-green-600" />
-            </div>
+            <button
+              onClick={() => onNavigate('cash-advance')}
+              className="w-full h-11 bg-blue-600 text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-blue-700 transition-colors shadow-lg shadow-blue-600/20"
+            >
+              <PlusCircle className="w-5 h-5" />
+              Obtenir une avance rapide
+            </button>
           </div>
         </div>
 
@@ -181,21 +184,19 @@ export function CreditScreen() {
                   <span className="text-sm text-gray-700">{factor.label}</span>
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-gray-900">{factor.score}%</span>
-                    <span className={`w-2 h-2 rounded-full ${
-                      factor.status === 'excellent' ? 'bg-green-500' :
+                    <span className={`w-2 h-2 rounded-full ${factor.status === 'excellent' ? 'bg-green-500' :
                       factor.status === 'good' ? 'bg-blue-500' :
-                      'bg-yellow-500'
-                    }`} />
+                        'bg-yellow-500'
+                      }`} />
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
-                    <div 
-                      className={`h-full rounded-full ${
-                        factor.status === 'excellent' ? 'bg-green-500' :
+                    <div
+                      className={`h-full rounded-full ${factor.status === 'excellent' ? 'bg-green-500' :
                         factor.status === 'good' ? 'bg-blue-500' :
-                        'bg-yellow-500'
-                      }`}
+                          'bg-yellow-500'
+                        }`}
                       style={{ width: `${factor.score}%` }}
                     />
                   </div>
@@ -222,7 +223,7 @@ export function CreditScreen() {
                       0% intérêt
                     </span>
                   </div>
-                  
+
                   <div className="flex items-baseline gap-2 mb-3">
                     <span className="text-2xl font-bold text-gray-900">{offer.totalPrice.toLocaleString()}</span>
                     <span className="text-sm text-gray-500">FCFA</span>
@@ -259,14 +260,13 @@ export function CreditScreen() {
           <div className="space-y-3">
             {creditHistory.map((entry, index) => (
               <div key={index} className="flex items-start gap-3 pb-3 border-b border-gray-100 last:border-0">
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                  entry.type === 'positive' ? 'bg-green-100' :
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${entry.type === 'positive' ? 'bg-green-100' :
                   entry.type === 'milestone' ? 'bg-purple-100' :
-                  'bg-gray-100'
-                }`}>
+                    'bg-gray-100'
+                  }`}>
                   {entry.type === 'positive' ? <CheckCircle className="w-4 h-4 text-green-600" /> :
-                   entry.type === 'milestone' ? <Award className="w-4 h-4 text-purple-600" /> :
-                   <Clock className="w-4 h-4 text-gray-600" />}
+                    entry.type === 'milestone' ? <Award className="w-4 h-4 text-purple-600" /> :
+                      <Clock className="w-4 h-4 text-gray-600" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-gray-900">{entry.action}</p>
@@ -281,11 +281,10 @@ export function CreditScreen() {
                   </div>
                 </div>
                 {entry.impact !== '0' && (
-                  <span className={`text-sm font-semibold ${
-                    entry.type === 'positive' || entry.type === 'milestone' 
-                      ? 'text-green-600' 
-                      : 'text-gray-600'
-                  }`}>
+                  <span className={`text-sm font-semibold ${entry.type === 'positive' || entry.type === 'milestone'
+                    ? 'text-green-600'
+                    : 'text-gray-600'
+                    }`}>
                     {entry.impact}
                   </span>
                 )}
@@ -299,21 +298,19 @@ export function CreditScreen() {
           <h3 className="font-semibold text-gray-900 mb-4">Succès débloqués</h3>
           <div className="grid grid-cols-2 gap-3">
             {achievements.map((achievement, index) => (
-              <div key={index} className={`p-4 rounded-xl border-2 ${
-                achievement.unlocked 
-                  ? 'bg-gradient-to-br from-[#10B981]/10 to-[#059669]/10 border-[#10B981]' 
-                  : 'bg-gray-50 border-gray-200'
-              }`}>
-                <div className="text-3xl mb-2 text-center">{achievement.icon}</div>
-                <p className={`text-xs text-center font-medium ${
-                  achievement.unlocked ? 'text-gray-900' : 'text-gray-500'
+              <div key={index} className={`p-4 rounded-xl border-2 ${achievement.unlocked
+                ? 'bg-gradient-to-br from-[#10B981]/10 to-[#059669]/10 border-[#10B981]'
+                : 'bg-gray-50 border-gray-200'
                 }`}>
+                <div className="text-3xl mb-2 text-center">{achievement.icon}</div>
+                <p className={`text-xs text-center font-medium ${achievement.unlocked ? 'text-gray-900' : 'text-gray-500'
+                  }`}>
                   {achievement.title}
                 </p>
                 {!achievement.unlocked && achievement.progress && (
                   <div className="mt-2">
                     <div className="w-full h-1 bg-gray-200 rounded-full overflow-hidden">
-                      <div 
+                      <div
                         className="h-full bg-[#10B981] rounded-full"
                         style={{ width: `${achievement.progress}%` }}
                       />

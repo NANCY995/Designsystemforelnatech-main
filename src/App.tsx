@@ -13,17 +13,25 @@ import { ProductDetailScreen } from './components/screens/ProductDetailScreen';
 import { OrderDetailScreen } from './components/screens/OrderDetailScreen';
 import { PaymentScreen } from './components/screens/PaymentScreen';
 import { AddProductScreen } from './components/screens/AddProductScreen';
-import SideNav from './components/Navigation/SideNav';
+import { CashAdvanceScreen } from './components/screens/CashAdvanceScreen';
+import { ContactsScreen } from './components/screens/ContactsScreen';
+import { DisputeScreen } from './components/screens/DisputeScreen';
+import { NotificationsScreen } from './components/screens/NotificationsScreen';
+import { WalletSendScreen } from './components/screens/WalletSendScreen';
+import { WalletWithdrawScreen } from './components/screens/WalletWithdrawScreen';
+import { MessagingScreen } from './components/screens/MessagingScreen';
+import { CallScreen } from './components/screens/CallScreen';
 import { useTheme } from './hooks/useTheme';
 import { Logo } from './components/Logo';
 import { ElnaAI } from './components/ElnaAI';
 import { OfflineBanner } from './components/OfflineIndicator';
 import { SyncManager } from './components/SyncManager';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from './components/ui/dialog';
 
 export type RouteKey =
   | 'home' | 'search' | 'prices' | 'credit' | 'orders' | 'profile' // Tabs
-  | 'wallet' | 'analytics' | 'product-detail' | 'order-detail' | 'payment' | 'add-product'; // Full screens
+  | 'wallet' | 'analytics' | 'product-detail' | 'order-detail' | 'payment' | 'add-product'
+  | 'notifications' | 'cash-advance' | 'contacts' | 'dispute'
+  | 'wallet-send' | 'wallet-withdraw' | 'messaging' | 'call'; // Full screens
 
 export interface AppNavigation {
   navigate: (route: RouteKey, params?: any) => void;
@@ -43,97 +51,99 @@ export default function App() {
   });
 
   const [activeTab, setActiveTab] = useState<string>('home');
-  const [currentRoute, setCurrentRoute] = useState<{ key: RouteKey; params?: any }>({ key: 'home' });
+  const [currentRoute, setCurrentRoute] = useState<{ key: RouteKey; label?: string; params?: any }>({ key: 'home' });
   const [cartCount, setCartCount] = useState(3);
   const { theme, toggle } = useTheme();
   const [logs, setLogs] = useState<Array<{ ts: number; message: string }>>([]);
   const [logsOpen, setLogsOpen] = useState(false);
 
   useEffect(() => {
-    // Sync activeTab with currentRoute if it matches a tab
     if (['home', 'search', 'prices', 'credit', 'orders', 'profile'].includes(currentRoute.key)) {
       setActiveTab(currentRoute.key);
     }
   }, [currentRoute]);
-  useEffect(() => {
-    try {
-      const list = JSON.parse(localStorage.getItem('elna_events') || '[]');
-      setLogs(list.slice(-50).reverse());
-    } catch {
-      setLogs([]);
-    }
-  }, [logsOpen]);
 
   const handleOnboardingComplete = () => {
     try {
       safeLS?.setItem('onboarding_complete', 'true');
-    } catch {}
+    } catch { }
     setHasCompletedOnboarding(true);
   };
 
   const navigate = (key: RouteKey, params?: any) => {
-    setCurrentRoute({ key, params });
+    const labels: Record<string, string> = {
+      'wallet': 'Mon Wallet',
+      'analytics': 'Espace Vendeur',
+      'product-detail': 'Détails Produit',
+      'order-detail': 'Suivi de Commande',
+      'payment': 'Paiement',
+      'add-product': 'Nouveau Produit',
+      'notifications': 'Notifications',
+      'cash-advance': 'Avance de Trésorerie',
+      'contacts': 'Mes Contacts',
+      'dispute': 'Gérer un Litige',
+      'wallet-send': 'Transfert d\'argent',
+      'wallet-withdraw': 'Retrait Mobile Money',
+      'messaging': 'Messages',
+      'call': 'Appel en cours'
+    };
+    setCurrentRoute({ key, label: labels[key], params });
   };
 
   const goBack = () => {
-    // Default fallback to home if history is empty (simple version)
-    // Ideally we would maintain a history stack, but for this MVP:
-    if (['wallet', 'analytics', 'add-product'].includes(currentRoute.key)) {
-      navigate('profile');
-    } else if (currentRoute.key === 'product-detail') {
-      navigate('search'); // or home/prices depending on where we came from
-    } else if (currentRoute.key === 'order-detail' || currentRoute.key === 'payment') {
+    const routes = currentRoute.key;
+    if (['wallet', 'analytics', 'add-product', 'notifications'].includes(routes)) {
+      navigate('home');
+    } else if (['cash-advance'].includes(routes)) {
+      navigate('credit');
+    } else if (['contacts', 'wallet-send', 'wallet-withdraw'].includes(routes)) {
+      navigate('wallet');
+    } else if (['messaging'].includes(routes)) {
+      navigate('search'); // Go back to product search after messaging
+    } else if (['call'].includes(routes)) {
+      navigate('messaging'); // Go back to messaging after call
+    } else if (['dispute', 'order-detail', 'payment'].includes(routes)) {
       navigate('orders');
+    } else if (routes === 'product-detail') {
+      navigate('search');
     } else {
       navigate('home');
     }
   };
 
-  const navProps: AppNavigation = { navigate, goBack };
-
-  // If onboarding not done
   if (!hasCompletedOnboarding) {
     return <OnboardingScreen onComplete={handleOnboardingComplete} />;
   }
 
-  // Render Full Screen Views (overlaying the main layout)
   const isFullScreen = !['home', 'search', 'prices', 'credit', 'orders', 'profile'].includes(currentRoute.key);
 
-  if (isFullScreen) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center">
-        <div className="w-full max-w-lg bg-gray-50 min-h-screen shadow-2xl flex flex-col">
-          <div className="bg-white border-b border-gray-200 p-4 sticky top-0 z-10 flex items-center gap-3">
-            <button onClick={goBack} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-              <ArrowLeft className="w-6 h-6 text-gray-700" />
-            </button>
-            <h1 className="text-lg font-semibold text-gray-900 capitalize flex-1">
-              {currentRoute.key === 'add-product' ? 'Ajouter un produit' :
-                currentRoute.key === 'product-detail' ? 'Détails produit' :
-                  currentRoute.key === 'order-detail' ? 'Détails commande' :
-                    currentRoute.key.replace('-', ' ')}
-            </h1>
-          </div>
-          <div className="flex-1 overflow-auto bg-gray-50 scrollbar-hide animate-fade-in">
-            {currentRoute.key === 'wallet' && <WalletScreen onBack={goBack} />}
-            {currentRoute.key === 'analytics' && <SellerAnalyticsScreen onBack={goBack} />}
-            {currentRoute.key === 'product-detail' && <ProductDetailScreen onBack={goBack} onNavigate={navigate} {...currentRoute.params} />}
-            {currentRoute.key === 'order-detail' && <OrderDetailScreen onBack={goBack} {...currentRoute.params} />}
-            {currentRoute.key === 'payment' && <PaymentScreen onBack={goBack} onSuccess={() => navigate('orders')} {...currentRoute.params} />}
-            {currentRoute.key === 'add-product' && <AddProductScreen onBack={goBack} />}
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const renderScreen = () => {
+    if (isFullScreen) {
+      const params = currentRoute.params || {};
+      switch (currentRoute.key) {
+        case 'wallet': return <WalletScreen onBack={goBack} onNavigate={navigate} />;
+        case 'analytics': return <SellerAnalyticsScreen onBack={goBack} />;
+        case 'product-detail': return <ProductDetailScreen onBack={goBack} onNavigate={navigate} />;
+        case 'order-detail': return <OrderDetailScreen onBack={goBack} orderId={params.orderId || 'TG-2451'} />;
+        case 'payment': return <PaymentScreen onBack={goBack} onSuccess={() => navigate('orders')} amount={params.amount || 29500} />;
+        case 'add-product': return <AddProductScreen onBack={goBack} />;
+        case 'notifications': return <NotificationsScreen onBack={goBack} onNavigate={navigate} />;
+        case 'cash-advance': return <CashAdvanceScreen onBack={goBack} />;
+        case 'contacts': return <ContactsScreen onBack={goBack} />;
+        case 'dispute': return <DisputeScreen onBack={goBack} orderId={params.orderId || 'TG-2451'} />;
+        case 'wallet-send': return <WalletSendScreen onBack={goBack} />;
+        case 'wallet-withdraw': return <WalletWithdrawScreen onBack={goBack} />;
+        case 'messaging': return <MessagingScreen onBack={goBack} onCall={() => navigate('call', params)} contact={params?.contact} />;
+        case 'call': return <CallScreen onEnd={goBack} contact={params?.contact} callType={params?.callType} />;
+        default: return null;
+      }
+    }
 
-  // Render Tab Views
-  const renderTabScreen = () => {
     switch (activeTab) {
       case 'home': return <HomeScreen onNavigate={navigate} />;
       case 'search': return <SearchScreen onNavigate={navigate} />;
       case 'prices': return <PricesScreen />;
-      case 'credit': return <CreditScreen />;
+      case 'credit': return <CreditScreen onNavigate={navigate} />;
       case 'orders': return <OrdersScreen onNavigate={navigate} />;
       case 'profile': return <ProfileScreen onNavigate={navigate} />;
       default: return <HomeScreen onNavigate={navigate} />;
@@ -150,121 +160,91 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 transition-colors duration-200 dark:bg-gray-900">
-      <OfflineBanner />
-      <SyncManager />
-      <header className="bg-white border-b border-gray-200 shadow-sm dark:bg-gray-800 dark:border-gray-700 sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Logo className="w-8 h-8" />
-            <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-[#10B981] to-[#3B82F6]">Elna Tech</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggle}
-              aria-label="Toggle theme"
-              className="p-2 rounded-md bg-gray-100 dark:bg-gray-700 focus:outline-none hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors relative overflow-hidden"
-            >
-              <div className="relative w-5 h-5">
-                <Sun className={`w-5 h-5 text-yellow-500 absolute top-0 left-0 transition-all duration-500 transform ${theme === 'dark' ? 'rotate-0 opacity-100 scale-100' : 'rotate-90 opacity-0 scale-50'}`} />
-                <Moon className={`w-5 h-5 text-gray-600 absolute top-0 left-0 transition-all duration-500 transform ${theme === 'dark' ? '-rotate-90 opacity-0 scale-50' : 'rotate-0 opacity-100 scale-100'}`} />
-              </div>
-            </button>
-            <Dialog open={logsOpen} onOpenChange={setLogsOpen}>
-              <DialogTrigger asChild>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
+      <style>{`
+        .dark .dark\\:bg-gray-800 { background-color: #1f2937 !important; }
+        .dark .dark\\:bg-gray-900 { background-color: #111827 !important; }
+        .dark .dark\\:bg-gray-700 { background-color: #374151 !important; }
+        .dark .dark\\:border-gray-700 { border-color: #374151 !important; }
+        .dark .dark\\:text-white { color: #ffffff !important; }
+        .dark .dark\\:text-gray-100 { color: #f3f4f6 !important; }
+        .dark .dark\\:text-gray-200 { color: #e5e7eb !important; }
+        .dark .dark\\:text-gray-300 { color: #d1d5db !important; }
+        .dark .dark\\:text-gray-400 { color: #9ca3af !important; }
+      `}</style>
+      <div className="flex flex-col min-h-screen">
+        <OfflineBanner />
+        <SyncManager />
+
+        <header className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border-b border-gray-100 dark:border-gray-700 sticky top-0 z-40 transition-colors duration-200">
+          <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              {isFullScreen && (
                 <button
-                  aria-label="Voir les logs"
-                  className="p-2 rounded-md bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                  onClick={goBack}
+                  className="p-2 -ml-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors text-gray-600 dark:text-gray-400"
                 >
-                  <FileText className="w-5 h-5 text-gray-700 dark:text-gray-300" />
+                  <ArrowLeft className="w-5 h-5" />
                 </button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Journal des événements</DialogTitle>
-                </DialogHeader>
-                <div className="max-h-[50vh] overflow-auto space-y-2">
-                  {logs.length === 0 && (
-                    <div className="text-sm text-gray-500">Aucun événement pour l’instant.</div>
-                  )}
-                  {logs.map((e, idx) => (
-                    <div key={idx} className="flex items-start gap-3 bg-gray-50 dark:bg-gray-800/50 rounded-md p-2">
-                      <span className="text-xs text-gray-500">{new Date(e.ts).toLocaleString()}</span>
-                      <span className="text-sm text-gray-900 dark:text-gray-100">{e.message}</span>
-                    </div>
-                  ))}
-                </div>
-                <DialogFooter>
-                  <div className="flex items-center justify-end gap-2 w-full">
-                    <button
-                      onClick={() => {
-                        try {
-                          const list = JSON.parse(localStorage.getItem('elna_events') || '[]');
-                          const text = list.map((x: any) => `${new Date(x.ts).toISOString()} - ${x.message}`).join('\n');
-                          navigator.clipboard.writeText(text);
-                        } catch {}
-                      }}
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-gray-100 hover:bg-gray-200 text-gray-800 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-100"
-                    >
-                      <Clipboard className="w-4 h-4" />
-                      Copier
-                    </button>
-                    <button
-                      onClick={() => {
-                        try {
-                          localStorage.setItem('elna_events', '[]');
-                          setLogs([]);
-                        } catch {}
-                      }}
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-red-600 hover:bg-red-700 text-white"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Effacer
-                    </button>
-                  </div>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </div>
-        </div>
-      </header>
+              )}
+              <div className="flex items-center gap-2">
+                {!isFullScreen && <Logo className="w-8 h-8 text-[#10B981]" />}
+                <h1 className="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-[#10B981] to-[#3B82F6] truncate">
+                  {isFullScreen ? currentRoute.label : 'Elna Tech'}
+                </h1>
+              </div>
+            </div>
 
-      <div className="max-w-7xl mx-auto">
-        <main className="p-4 w-full pb-24 animate-fade-in">{renderTabScreen()}</main>
-      </div>
-
-      <nav className="fixed bottom-0 left-0 right-0 border-t border-gray-200 bg-white/90 backdrop-blur-lg shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50 safe-area-bottom">
-        <div className="grid grid-cols-6 h-16 max-w-lg mx-auto md:max-w-4xl">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
+            <div className="flex items-center gap-2">
               <button
-                key={tab.id}
-                onClick={() => navigate(tab.id as RouteKey)}
-                className={`flex flex-col items-center justify-center gap-1 active:scale-90 transition-all duration-200 relative ${isActive ? 'text-[#10B981]' : 'text-gray-500 hover:text-gray-700'
-                  }`}
+                onClick={toggle}
+                className="p-2 rounded-xl bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all border border-gray-100 dark:border-gray-600"
               >
-                {isActive && (
-                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-1 bg-[#10B981] rounded-b-full shadow-[0_2px_8px_rgba(16,185,129,0.4)]" />
-                )}
-                <div className={`relative p-1.5 rounded-xl transition-colors ${isActive ? 'bg-[#10B981]/10' : ''}`}>
-                  <Icon className={`w-5 h-5 ${isActive ? 'fill-current' : ''}`} strokeWidth={isActive ? 2.5 : 2} />
-                  {typeof tab.badge === 'number' && tab.badge > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-white">
-                      {tab.badge}
-                    </span>
-                  )}
-                </div>
-                <span className={`text-[10px] font-medium transition-colors ${isActive ? 'text-[#10B981]' : 'text-gray-500'}`}>
-                  {tab.label}
-                </span>
+                {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
               </button>
-            );
-          })}
-        </div>
-      </nav>
-      <ElnaAI />
+              <div className="w-8 h-8 bg-[#10B981] rounded-lg flex items-center justify-center text-white font-bold shadow-lg shadow-[#10B981]/20">
+                M
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto">
+          <div className="max-w-7xl mx-auto w-full p-4 sm:p-6 lg:p-8 pb-32 animate-fade-in">
+            {renderScreen()}
+          </div>
+        </main>
+
+        <nav className="fixed bottom-0 left-0 right-0 border-t border-gray-200 dark:border-gray-700 bg-white/95 dark:bg-gray-800/95 backdrop-blur-lg shadow-[0_-4px_12px_rgba(0,0,0,0.05)] z-40 safe-area-bottom">
+          <div className="max-w-2xl mx-auto flex items-center justify-between px-2 h-16">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => navigate(tab.id as RouteKey)}
+                  className={`flex-1 flex flex-col items-center justify-center gap-1 transition-all duration-200 relative py-1 ${isActive ? 'text-[#10B981]' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                    }`}
+                >
+                  <div className={`relative p-1.5 rounded-xl transition-colors ${isActive ? 'bg-[#10B981]/10' : ''}`}>
+                    <Icon className={`w-5 h-5 ${isActive ? 'fill-current' : ''}`} strokeWidth={isActive ? 2.5 : 2} />
+                    {typeof tab.badge === 'number' && tab.badge > 0 && (
+                      <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-white dark:ring-gray-800">
+                        {tab.badge}
+                      </span>
+                    )}
+                  </div>
+                  <span className={`text-[10px] font-bold transition-colors ${isActive ? 'text-[#10B981]' : 'text-gray-500 dark:text-gray-400'}`}>
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+        <ElnaAI />
+      </div>
     </div>
   );
 }

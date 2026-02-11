@@ -18,7 +18,16 @@ export function ProfileScreen({ onNavigate }: { onNavigate: (route: any) => void
     reviews: 23,
   };
 
-  const menuSections = [
+  interface MenuItem {
+    icon: typeof Wallet;
+    label: string;
+    value?: string | number;
+    badge?: string | number;
+    color: string;
+    action?: () => void;
+  }
+
+  const menuSections: { title: string; items: MenuItem[] }[] = [
     {
       title: 'Compte',
       items: [
@@ -31,7 +40,7 @@ export function ProfileScreen({ onNavigate }: { onNavigate: (route: any) => void
     {
       title: 'Préférences',
       items: [
-        { icon: Bell, label: 'Notifications', color: 'text-orange-600' },
+        { icon: Bell, label: 'Notifications', color: 'text-orange-600', action: () => onNavigate('notifications') },
         { icon: MapPin, label: 'Adresses de livraison', color: 'text-indigo-600' },
         { icon: Settings, label: 'Paramètres', color: 'text-gray-600' },
       ],
@@ -130,90 +139,102 @@ export function ProfileScreen({ onNavigate }: { onNavigate: (route: any) => void
       </div>
 
       {/* Menu Sections */}
-      <div className="px-6 space-y-6">
-        {menuSections.map((section, sectionIdx) => (
-          <div key={sectionIdx}>
-            <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 px-2">
-              {section.title}
-            </h3>
-            <div className="bg-white rounded-2xl shadow-sm divide-y divide-gray-100">
-              {section.items.map((item, itemIdx) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={itemIdx}
-                    className="w-full flex items-center gap-4 p-4 hover:bg-gray-50 transition-colors"
-                    onClick={(item as any).action}
-                  >
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${item.color === 'text-green-600' ? 'bg-green-100' :
-                      item.color === 'text-blue-600' ? 'bg-blue-100' :
-                        item.color === 'text-yellow-600' ? 'bg-yellow-100' :
-                          item.color === 'text-purple-600' ? 'bg-purple-100' :
-                            item.color === 'text-orange-600' ? 'bg-orange-100' :
-                              item.color === 'text-indigo-600' ? 'bg-indigo-100' :
-                                item.color === 'text-red-600' ? 'bg-red-100' :
-                                  'bg-gray-100'
-                      }`}>
-                      <Icon className={`w-5 h-5 ${item.color}`} />
-                    </div>
-                    <div className="flex-1 text-left">
-                      <p className="font-medium text-gray-900 text-sm">{item.label}</p>
-                      {item.value && (
-                        <p className="text-xs text-gray-600">{item.value}</p>
+      <div className="px-4 sm:px-6 space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {menuSections.map((section, sectionIdx) => (
+            <div key={sectionIdx}>
+              <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3 px-2 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 bg-[#10B981] rounded-full"></span>
+                {section.title}
+              </h3>
+              <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/50 divide-y divide-gray-100 dark:divide-gray-700/50 overflow-hidden">
+                {section.items.map((item, itemIdx) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={itemIdx}
+                      className="w-full flex items-center gap-4 p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group"
+                      onClick={item.action}
+                    >
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 ${item.color === 'text-green-600' ? 'bg-green-100 dark:bg-green-900/30' :
+                        item.color === 'text-blue-600' ? 'bg-blue-100 dark:bg-blue-900/30' :
+                          item.color === 'text-yellow-600' ? 'bg-yellow-100 dark:bg-yellow-900/30' :
+                            item.color === 'text-purple-600' ? 'bg-purple-100 dark:bg-purple-900/30' :
+                              item.color === 'text-orange-600' ? 'bg-orange-100 dark:bg-orange-900/30' :
+                                item.color === 'text-indigo-600' ? 'bg-indigo-100 dark:bg-indigo-900/30' :
+                                  item.color === 'text-red-600' ? 'bg-red-100 dark:bg-red-900/30' :
+                                    'bg-gray-100 dark:bg-gray-700'
+                        }`}>
+                        <Icon className={`w-5 h-5 ${item.color.replace('text-', 'text-').replace('600', '500')}`} />
+                      </div>
+                      <div className="flex-1 text-left">
+                        <p className="font-semibold text-gray-900 dark:text-gray-100 text-sm">{item.label}</p>
+                        {item.value && (
+                          <p className="text-xs text-gray-500 dark:text-gray-400">{item.value}</p>
+                        )}
+                      </div>
+                      {item.badge && (
+                        <span className="text-[10px] bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2.5 py-1 rounded-full font-bold border border-gray-200 dark:border-gray-600">
+                          {item.badge}
+                        </span>
                       )}
-                    </div>
-                    {item.badge && (
-                      <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded-full font-medium">
-                        {item.badge}
-                      </span>
-                    )}
-                    <ChevronRight className="w-5 h-5 text-gray-400" />
-                  </button>
-                );
-              })}
+                      <ChevronRight className="w-4 h-4 text-gray-400 group-hover:translate-x-1 transition-transform" />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
 
         {/* Payment Methods */}
-        <div>
-          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 px-2">
-            Paiement Mobile
-          </h3>
-          <div className="space-y-3">
-            <div className="bg-gradient-to-r from-[#00A859] to-[#008A48] rounded-2xl p-4 flex items-center gap-4">
-              <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center">
-                <span className="text-[#00A859] font-bold text-xl">F</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3 px-2 flex items-center gap-2">
+              <span className="w-1.5 h-1.5 bg-[#10B981] rounded-full"></span>
+              Paiement Mobile
+            </h3>
+            <div className="space-y-3">
+              <div className="bg-gradient-to-r from-[#00A859] to-[#008A48] rounded-2xl p-4 flex items-center gap-4 shadow-lg shadow-green-500/20 group cursor-pointer hover:scale-[1.02] transition-transform">
+                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center font-black text-[#00A859] text-xl">F</div>
+                <div className="flex-1">
+                  <p className="text-white font-bold">Flooz (Moov)</p>
+                  <p className="text-white/80 text-xs">{userStats.phone}</p>
+                </div>
+                <span className="text-[10px] text-white font-bold bg-white/20 px-3 py-1 rounded-full uppercase tracking-wider">Principal</span>
               </div>
-              <div className="flex-1">
-                <p className="text-white font-semibold">Flooz (Moov)</p>
-                <p className="text-white/80 text-xs">{userStats.phone}</p>
-              </div>
-              <span className="text-white text-xs bg-white/20 px-2 py-1 rounded-full">Principal</span>
-            </div>
 
-            <div className="bg-gradient-to-r from-[#FF6B00] to-[#E66000] rounded-2xl p-4 flex items-center gap-4">
-              <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center">
-                <span className="text-[#FF6B00] font-bold text-xl">T</span>
+              <div className="bg-gradient-to-r from-[#FF6B00] to-[#E66000] rounded-2xl p-4 flex items-center gap-4 shadow-lg shadow-orange-500/20 group cursor-pointer hover:scale-[1.02] transition-transform">
+                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center font-black text-[#FF6B00] text-xl">T</div>
+                <div className="flex-1">
+                  <p className="text-white font-bold">T-Money (Togocom)</p>
+                  <p className="text-white/80 text-xs">Non configuré</p>
+                </div>
+                <button className="text-white text-xs font-bold underline decoration-white/30 hover:decoration-white">Ajouter</button>
               </div>
-              <div className="flex-1">
-                <p className="text-white font-semibold">T-Money (Togocom)</p>
-                <p className="text-white/80 text-xs">Non configuré</p>
-              </div>
-              <button className="text-white text-xs underline">Ajouter</button>
+            </div>
+          </div>
+
+          {/* Additional Info / Security */}
+          <div className="flex flex-col justify-end">
+            <div className="bg-gray-100 dark:bg-gray-800/50 rounded-2xl p-6 border border-dashed border-gray-300 dark:border-gray-700 flex flex-col items-center text-center">
+              <Shield className="w-10 h-10 text-gray-400 dark:text-gray-600 mb-3" />
+              <p className="text-sm font-bold text-gray-600 dark:text-gray-400 mb-1">Protection des données</p>
+              <p className="text-xs text-gray-500 dark:text-gray-500 leading-relaxed">
+                Vos informations personnelles et bancaires sont chiffrées de bout en bout selon les normes de sécurité en vigueur au Togo.
+              </p>
             </div>
           </div>
         </div>
 
         {/* Logout */}
-        <div className="pb-6">
+        <div className="pt-4 pb-6">
           <button
             onClick={() => {
-              // For demo purposes: Clear onboarding + refresh
               localStorage.removeItem('onboarding_complete');
               window.location.reload();
             }}
-            className="w-full flex items-center justify-center gap-2 h-12 border-2 border-red-500 text-red-600 rounded-xl font-semibold hover:bg-red-50 transition-colors"
+            className="w-full flex items-center justify-center gap-3 h-14 border-2 border-red-500/50 text-red-600 dark:text-red-500 rounded-2xl font-bold hover:bg-red-50 dark:hover:bg-red-900/10 transition-all active:scale-[0.98]"
           >
             <LogOut className="w-5 h-5" />
             Se déconnecter
@@ -221,9 +242,12 @@ export function ProfileScreen({ onNavigate }: { onNavigate: (route: any) => void
         </div>
 
         {/* App Version */}
-        <div className="text-center pb-6 text-xs text-gray-500">
-          <p>Elna Tech v1.0.0</p>
-          <p className="mt-1">🇹🇬 Made in Togo with ❤️</p>
+        <div className="text-center pb-12">
+          <p className="text-[10px] text-gray-400 dark:text-gray-600 font-bold uppercase tracking-widest">Elna Tech v1.0.0</p>
+          <div className="flex items-center justify-center gap-2 mt-2">
+            <span className="text-xs text-gray-500 dark:text-gray-400">🇹🇬 Made in Togo with</span>
+            <span className="animate-pulse">❤️</span>
+          </div>
         </div>
       </div>
     </div>

@@ -101,7 +101,7 @@ const DEFAULT_COMPLETED_ORDERS: CompletedOrder[] = [
   },
 ];
 
-export function OrdersScreen({ onNavigate }: { onNavigate?: (route: any, params?: any) => void }) {
+export function OrdersScreen({ onNavigate }: { onNavigate: (route: any, params?: any) => void }) {
   const [activeTab, setActiveTab] = useState('active');
   const isOnline = useOnlineStatus();
   const [activeOrders, setActiveOrders] = useState<ActiveOrder[]>(DEFAULT_ACTIVE_ORDERS);
@@ -135,12 +135,12 @@ export function OrdersScreen({ onNavigate }: { onNavigate?: (route: any, params?
         // Mise à jour du cache avec les données "fraîches"
         localStorage.setItem('orders_active', JSON.stringify(DEFAULT_ACTIVE_ORDERS));
         localStorage.setItem('orders_completed', JSON.stringify(DEFAULT_COMPLETED_ORDERS));
-        
+
         const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         setLastUpdated(now);
         localStorage.setItem('orders_last_updated', now);
       }, 2000);
-      
+
       return () => clearTimeout(timer);
     }
   }, [isOnline]);
@@ -177,152 +177,165 @@ export function OrdersScreen({ onNavigate }: { onNavigate?: (route: any, params?
       </div>
 
       {/* Orders List */}
-      <div className="px-6 py-4 space-y-4">
-        {orders.map((order) => (
-          <div key={order.id} className="bg-white rounded-2xl shadow-sm overflow-hidden">
-            {/* Order Header */}
-            <div className="p-4 border-b border-gray-100">
-              <div className="flex items-start justify-between mb-2">
-                <div>
-                  <h3 className="font-semibold text-gray-900 mb-1">#{order.id}</h3>
-                  <p className="text-xs text-gray-600">{order.date}</p>
+      <div className="px-4 sm:px-6 py-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {orders.map((order) => (
+            <div key={order.id} className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm overflow-hidden flex flex-col border border-gray-100 dark:border-gray-700/50">
+              {/* Order Header */}
+              <div className="p-4 border-b border-gray-100 dark:border-gray-700/50 flex-1">
+                <div className="flex items-start justify-between mb-2">
+                  <div>
+                    <h3 className="font-semibold text-gray-900 dark:text-white mb-1">#{order.id}</h3>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">{order.date}</p>
+                  </div>
+                  <span className={`flex items-center gap-1 text-[10px] px-3 py-1.5 rounded-full font-medium ${order.status === 'in_delivery' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' :
+                    order.status === 'escrow' ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400' :
+                      order.status === 'delivered' ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' :
+                        'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
+                    }`}>
+                    {order.status === 'in_delivery' && <Clock className="w-3 h-3" />}
+                    {order.status === 'escrow' && <Package className="w-3 h-3" />}
+                    {order.status === 'delivered' && <CheckCircle className="w-3 h-3" />}
+                    {order.status === 'disputed' && <AlertCircle className="w-3 h-3" />}
+                    {order.statusLabel}
+                  </span>
                 </div>
-                <span className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-full font-medium ${order.status === 'in_delivery' ? 'bg-blue-100 text-blue-700' :
-                  order.status === 'escrow' ? 'bg-purple-100 text-purple-700' :
-                    order.status === 'delivered' ? 'bg-green-100 text-green-700' :
-                      'bg-red-100 text-red-700'
-                  }`}>
-                  {order.status === 'in_delivery' && <Clock className="w-3 h-3" />}
-                  {order.status === 'escrow' && <Package className="w-3 h-3" />}
-                  {order.status === 'delivered' && <CheckCircle className="w-3 h-3" />}
-                  {order.status === 'disputed' && <AlertCircle className="w-3 h-3" />}
-                  {order.statusLabel}
-                </span>
+
+                {/* Escrow Badge */}
+                {isActiveOrder(order) && order.escrowStatus === 'held' && (
+                  <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-900/30 rounded-lg p-3 mb-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0">
+                        <span className="text-white text-xs">🔒</span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold text-purple-900 dark:text-purple-300">Paiement sécurisé</p>
+                        <p className="text-[10px] text-purple-700 dark:text-purple-400">
+                          {order.total.toLocaleString()} FCFA en séquestre
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Items */}
+                <div className="space-y-2 mb-3">
+                  {order.items.map((item, idx) => (
+                    <div key={idx} className="flex items-center justify-between text-sm">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
+                          <Package className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-gray-900 dark:text-gray-100">{item.name}</p>
+                          <p className="text-xs text-gray-600 dark:text-gray-400">{item.qty} x {item.price.toLocaleString()} F</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Merchant Info */}
+                <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 mb-3">
+                  <MapPin className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{order.merchant} • {'zone' in order ? order.zone : 'Zone non spécifiée'}</span>
+                </div>
+
+                {/* Total */}
+                <div className="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700/50">
+                  <span className="text-sm text-gray-600 dark:text-gray-400">Total</span>
+                  <span className="text-lg font-bold text-[#10B981]">{order.total.toLocaleString()} FCFA</span>
+                </div>
               </div>
 
-              {/* Escrow Badge */}
-              {isActiveOrder(order) && order.escrowStatus === 'held' && (
-                <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0">
-                      <span className="text-white text-xs">🔒</span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-purple-900">Paiement sécurisé</p>
-                      <p className="text-xs text-purple-700">
-                        {order.total.toLocaleString()} FCFA en séquestre - Libéré à la livraison
+              {/* Actions */}
+              <div className="p-4 bg-gray-50 dark:bg-gray-800/50">
+                {isActiveOrder(order) && order.status === 'in_delivery' && order.otpRequired && (
+                  <div className="mb-3">
+                    <button className="w-full h-11 bg-[#10B981] text-white rounded-xl font-semibold hover:bg-[#059669] transition-colors shadow-sm shadow-[#10B981]/20">
+                      Entrer le code de livraison
+                    </button>
+                  </div>
+                )}
+
+                {order.status === 'escrow' && (
+                  <div className="mb-3">
+                    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-900/30 rounded-lg p-3 mb-2">
+                      <p className="text-[10px] text-blue-900 dark:text-blue-300 leading-tight">
+                        ⏳ En attente de validation vendeur. Préparation en cours.
                       </p>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Items */}
-              <div className="space-y-2 mb-3">
-                {order.items.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center">
-                        <Package className="w-4 h-4 text-gray-400" />
-                      </div>
-                      <div>
-                        <p className="font-medium text-gray-900">{item.name}</p>
-                        <p className="text-xs text-gray-600">{item.qty} x {item.price.toLocaleString()} F</p>
-                      </div>
+                {order.status === 'disputed' && 'disputeReason' in order && (
+                  <div className="mb-3">
+                    <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/30 rounded-lg p-3 mb-2">
+                      <p className="text-xs font-semibold text-red-900 dark:text-red-300 mb-1">Litige:</p>
+                      <p className="text-[10px] text-red-800 dark:text-red-400 truncate">{order.disputeReason}</p>
                     </div>
+                    <button className="w-full h-10 border-2 border-red-500 text-red-600 dark:text-red-400 rounded-lg text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                      Détails du litige
+                    </button>
                   </div>
-                ))}
-              </div>
+                )}
 
-              {/* Merchant Info */}
-              <div className="flex items-center gap-2 text-xs text-gray-600 mb-3">
-                <MapPin className="w-3 h-3" />
-                <span>{order.merchant} • {'zone' in order ? order.zone : 'Zone non spécifiée'}</span>
-              </div>
+                {'canReorder' in order && order.canReorder && (
+                  <button className="w-full h-10 border-2 border-[#10B981] text-[#10B981] rounded-lg text-sm font-semibold hover:bg-[#10B981]/10 transition-colors mb-2">
+                    Commander à nouveau
+                  </button>
+                )}
 
-              {/* Total */}
-              <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                <span className="text-sm text-gray-600">Total</span>
-                <span className="text-lg font-bold text-[#10B981]">{order.total.toLocaleString()} FCFA</span>
+                <div className="flex flex-col gap-2 mt-2 pt-2 border-t border-gray-200 dark:border-gray-700/50">
+                  <div className="flex gap-2">
+                    <button className="flex-1 h-10 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center justify-center gap-1">
+                      <Phone className="w-3 h-3" />
+                      Contacter
+                    </button>
+                    <button
+                      onClick={() => onNavigate('order-detail', { orderId: order.id })}
+                      className="flex-1 h-10 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center justify-center gap-1"
+                    >
+                      Détails
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                  {order.status !== 'disputed' && (
+                    <button
+                      onClick={() => onNavigate('dispute', { orderId: order.id })}
+                      className="w-full py-1.5 text-[10px] text-gray-500 hover:text-red-500 transition-colors flex items-center justify-center gap-1"
+                    >
+                      <AlertCircle className="w-3 h-3" />
+                      Signaler un problème
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-
-            {/* Actions */}
-            <div className="p-4 bg-gray-50">
-              {isActiveOrder(order) && order.status === 'in_delivery' && order.otpRequired && (
-                <div className="mb-3">
-                  <button className="w-full h-11 bg-[#10B981] text-white rounded-xl font-semibold hover:bg-[#059669] transition-colors">
-                    Entrer le code de livraison
-                  </button>
-                </div>
-              )}
-
-              {order.status === 'escrow' && (
-                <div className="mb-3">
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-2">
-                    <p className="text-xs text-blue-900">
-                      ⏳ En attente de validation vendeur. Préparation de votre commande en cours.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {order.status === 'disputed' && 'disputeReason' in order && (
-                <div className="mb-3">
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-2">
-                    <p className="text-xs font-semibold text-red-900 mb-1">Raison du litige:</p>
-                    <p className="text-xs text-red-800">{order.disputeReason}</p>
-                    <p className="text-xs text-red-600 mt-2">
-                      Un agent vérifie votre réclamation (délai : 24-48h)
-                    </p>
-                  </div>
-                  <button className="w-full h-10 border-2 border-red-500 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-50 transition-colors">
-                    Détails du litige
-                  </button>
-                </div>
-              )}
-
-              {'canReorder' in order && order.canReorder && (
-                <button className="w-full h-10 border-2 border-[#10B981] text-[#10B981] rounded-lg text-sm font-semibold hover:bg-[#10B981]/10 transition-colors mb-2">
-                  Commander à nouveau
-                </button>
-              )}
-
-              <div className="flex gap-2">
-                <button className="flex-1 h-10 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-1">
-                  <Phone className="w-4 h-4" />
-                  Contacter
-                </button>
-                <button
-                  onClick={() => onNavigate && onNavigate('order-detail', { orderId: order.id })}
-                  className="flex-1 h-10 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-1"
-                >
-                  Détails
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
 
         {orders.length === 0 && (
-          <div className="text-center py-12">
-            <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Package className="w-10 h-10 text-gray-400" />
+          <div className="text-center py-20">
+            <div className="w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Package className="w-10 h-10 text-gray-400 dark:text-gray-600" />
             </div>
-            <p className="text-gray-600 mb-1">Aucune commande</p>
-            <p className="text-sm text-gray-500">Vos commandes apparaîtront ici</p>
+            <p className="text-gray-900 dark:text-white font-semibold">Aucune commande</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">Vos commandes apparaîtront ici.</p>
           </div>
         )}
 
         {/* Escrow Info Card */}
         {activeTab === 'active' && orders.length > 0 && (
-          <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl p-6 mt-6">
-            <h3 className="text-white font-semibold mb-2">🔒 Système de séquestre</h3>
-            <p className="text-white/90 text-sm mb-4">
+          <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl p-6 mt-6 shadow-lg shadow-purple-500/20">
+            <h3 className="text-white font-semibold mb-2 flex items-center gap-2">
+              <span className="text-xl">🔒</span>
+              Système de séquestre
+            </h3>
+            <p className="text-white/90 text-sm mb-4 leading-relaxed">
               Votre argent est sécurisé jusqu'à la livraison. Le vendeur ne reçoit le paiement qu'après validation avec votre code OTP.
             </p>
-            <div className="flex items-center gap-2 text-white/90 text-xs">
+            <div className="flex items-center gap-2 text-white/90 text-xs font-medium">
               <CheckCircle className="w-4 h-4" />
               <span>100% sécurisé • 0% de fraude</span>
             </div>

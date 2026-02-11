@@ -135,8 +135,8 @@ export function ProductDetailScreen({ onBack, onNavigate }: { onBack: () => void
                 <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full ${product.stock > 60 ? 'bg-green-500' :
-                        product.stock > 30 ? 'bg-yellow-500' :
-                          'bg-orange-500'
+                      product.stock > 30 ? 'bg-yellow-500' :
+                        'bg-orange-500'
                       }`}
                     style={{ width: `${product.stock}%` }}
                   />
@@ -216,11 +216,31 @@ export function ProductDetailScreen({ onBack, onNavigate }: { onBack: () => void
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <button className="flex items-center justify-center gap-2 h-10 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50">
+              <button
+                onClick={() => onNavigate('call', {
+                  contact: {
+                    name: product.merchant.name,
+                    avatar: product.merchant.name.substring(0, 2).toUpperCase(),
+                    phone: '+228 90 12 34 56'
+                  },
+                  callType: 'outgoing'
+                })}
+                className="flex items-center justify-center gap-2 h-10 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 active:scale-95 transition-all"
+              >
                 <Phone className="w-4 h-4" />
                 Appeler
               </button>
-              <button className="flex items-center justify-center gap-2 h-10 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50">
+              <button
+                onClick={() => onNavigate('messaging', {
+                  contact: {
+                    name: product.merchant.name,
+                    avatar: product.merchant.name.substring(0, 2).toUpperCase(),
+                    phone: '+228 90 12 34 56',
+                    online: true
+                  }
+                })}
+                className="flex items-center justify-center gap-2 h-10 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 active:scale-95 transition-all"
+              >
                 <MessageCircle className="w-4 h-4" />
                 Message
               </button>

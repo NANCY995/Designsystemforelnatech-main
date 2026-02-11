@@ -1,7 +1,7 @@
 import { ArrowLeft, Bell, TrendingDown, Package, CreditCard, Star, AlertCircle, CheckCircle, Clock } from 'lucide-react';
 import { useState } from 'react';
 
-export function NotificationsScreen({ onBack }: { onBack: () => void }) {
+export function NotificationsScreen({ onBack, onNavigate }: { onBack: () => void; onNavigate: (route: any, params?: any) => void }) {
   const [activeTab, setActiveTab] = useState<'all' | 'unread'>('all');
 
   const notifications = [
@@ -96,7 +96,7 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
     },
   ];
 
-  const filteredNotifications = activeTab === 'unread' 
+  const filteredNotifications = activeTab === 'unread'
     ? notifications.filter(n => n.unread)
     : notifications;
 
@@ -125,7 +125,7 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
       <div className="bg-white px-6 pt-4 pb-4 border-b border-gray-200 sticky top-0 z-10">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <button 
+            <button
               onClick={onBack}
               className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-gray-100"
             >
@@ -152,21 +152,19 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
         <div className="flex gap-2">
           <button
             onClick={() => setActiveTab('all')}
-            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'all'
-                ? 'bg-[#10B981] text-white'
-                : 'bg-gray-100 text-gray-700'
-            }`}
+            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${activeTab === 'all'
+              ? 'bg-[#10B981] text-white'
+              : 'bg-gray-100 text-gray-700'
+              }`}
           >
             Toutes ({notifications.length})
           </button>
           <button
             onClick={() => setActiveTab('unread')}
-            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors relative ${
-              activeTab === 'unread'
-                ? 'bg-[#10B981] text-white'
-                : 'bg-gray-100 text-gray-700'
-            }`}
+            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors relative ${activeTab === 'unread'
+              ? 'bg-[#10B981] text-white'
+              : 'bg-gray-100 text-gray-700'
+              }`}
           >
             Non lues ({unreadCount})
             {unreadCount > 0 && (
@@ -197,9 +195,8 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
               return (
                 <div
                   key={notification.id}
-                  className={`bg-white rounded-xl p-4 shadow-sm ${
-                    notification.unread ? 'border-2 border-[#10B981]' : 'border border-gray-200'
-                  }`}
+                  className={`bg-white rounded-xl p-4 shadow-sm ${notification.unread ? 'border-2 border-[#10B981]' : 'border border-gray-200'
+                    }`}
                 >
                   <div className="flex items-start gap-3">
                     <div className={`w-10 h-10 ${colors.bg} rounded-lg flex items-center justify-center flex-shrink-0`}>
@@ -225,7 +222,20 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-gray-500">{notification.time}</span>
                         {notification.action && (
-                          <button className="text-xs text-[#10B981] font-semibold hover:underline">
+                          <button
+                            onClick={() => {
+                              switch (notification.type) {
+                                case 'price_alert': onNavigate('prices'); break;
+                                case 'order': onNavigate('order-detail', { orderId: 'TG-2451' }); break;
+                                case 'credit': onNavigate('credit'); break;
+                                case 'payment_reminder': onNavigate('cash-advance'); break;
+                                case 'order_issue': onNavigate('dispute', { orderId: 'TG-2301' }); break;
+                                case 'new_product': onNavigate('product-detail', { id: 1 }); break;
+                                default: break;
+                              }
+                            }}
+                            className="text-xs text-[#10B981] font-semibold hover:underline"
+                          >
                             {notification.action}
                           </button>
                         )}

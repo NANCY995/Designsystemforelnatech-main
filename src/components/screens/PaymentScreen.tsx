@@ -1,11 +1,13 @@
-import { ArrowLeft, Wallet, CreditCard, Shield, CheckCircle, AlertCircle, Phone, WifiOff } from 'lucide-react';
+import { ArrowLeft, Wallet, CreditCard, Shield, CheckCircle, AlertCircle, Phone, WifiOff, Download } from 'lucide-react';
 import { useState } from 'react';
 import confetti from 'canvas-confetti';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useSyncQueue } from '../../hooks/useSyncQueue';
+import { useBusinessIntelligence } from '../../hooks/useBusinessIntelligence';
+import { TransactionReceipt, ReceiptData } from '../TransactionReceipt';
 
-export function PaymentScreen({ amount, onBack, onSuccess }: { 
-  amount: number; 
+export function PaymentScreen({ amount, onBack, onSuccess }: {
+  amount: number;
   onBack: () => void;
   onSuccess: () => void;
 }) {
@@ -17,6 +19,8 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
   const [step, setStep] = useState<'select' | 'confirm' | 'processing' | 'ussd_instruction' | 'success'>('select');
   const [copied, setCopied] = useState(false);
   const [receiptRef, setReceiptRef] = useState<string | null>(null);
+  const [showReceipt, setShowReceipt] = useState(false);
+  const [receiptData, setReceiptData] = useState<ReceiptData | null>(null);
 
   const walletBalance = 2450000;
   const escrowFee = Math.round(amount * 0.01); // 1% escrow fee
@@ -91,7 +95,7 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
       await navigator.clipboard.writeText(getUSSDCode());
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {}
+    } catch { }
   };
 
   const handleConfirmUSSD = () => {
@@ -104,20 +108,23 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
         timestamp: Date.now()
       }
     });
-    
+
     // Show success immediately (optimistic UI)
     handleConfirmPayment();
   };
 
+  const { creditScore, creditGrade } = useBusinessIntelligence();
+
   const handleConfirmPayment = () => {
     setProcessing(true);
     setStep('processing');
-    
+
     setTimeout(() => {
       setProcessing(false);
       const reference = `ELNA-${Date.now()}`;
       setReceiptRef(reference);
-      // Save local receipt
+
+      // 1. Save local receipt
       try {
         const receipts = JSON.parse(localStorage.getItem('elna_receipts') || '[]');
         const receipt = {
@@ -128,18 +135,53 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
         };
         receipts.push(receipt);
         localStorage.setItem('elna_receipts', JSON.stringify(receipts.slice(-100)));
-      } catch {}
-      // Add to sync queue
+      } catch { }
+
+      // 2. Add PAYMENT item to sync queue
       addToQueue({
         type: 'PAYMENT_RECEIPT',
         data: { reference, amount: totalAmount, method: selectedMethod },
       });
+
+      // 3. Add ORDER item to sync queue (linking order to this payment)
+      // We include the credit score at order time to sync it to Supabase
+      addToQueue({
+        type: 'ORDER',
+        data: {
+          orderNumber: reference.replace('ELNA-', 'TG-'),
+          buyerId: '99e69c9b-6b7d-4c3e-9b6b-7d4c3e9b6b7d', // Mock buyer UUID
+          sellerId: '8d2a3c4b-5e6f-7a8b-9c0d-1e2f3a4b5c6d', // Mock seller UUID
+          subtotal: amount,
+          total: totalAmount,
+          address: 'Marché de Hedzranawoé, Lomé',
+          zone: 'Hedzranawoé',
+          method: selectedMethod,
+          creditScore,
+          creditGrade
+        }
+      });
+
       confetti({
         particleCount: 100,
         spread: 70,
         origin: { y: 0.6 },
         colors: ['#10B981', '#3B82F6', '#F59E0B']
       });
+
+      // Set receipt data
+      setReceiptData({
+        reference,
+        type: 'payment',
+        amount: totalAmount,
+        date: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
+        time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+        method: selectedMethod === 'wallet' ? 'Wallet Elna Tech' :
+          selectedMethod === 'flooz' ? 'Flooz (Moov)' :
+            selectedMethod === 'tmoney' ? 'T-Money (Togocom)' : 'USSD',
+        fee: escrowFee,
+        status: 'completed'
+      });
+
       setStep('success');
     }, 3000);
   };
@@ -150,7 +192,7 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
       <div className="bg-white px-6 pt-4 pb-4 border-b border-gray-200 sticky top-0 z-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button 
+            <button
               onClick={onBack}
               className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-gray-100"
             >
@@ -215,11 +257,10 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
                     key={method.id}
                     onClick={() => method.available && setSelectedMethod(method.id as any)}
                     disabled={!method.available}
-                    className={`w-full p-4 rounded-xl border-2 transition-all ${
-                      selectedMethod === method.id
-                        ? `border-${method.textColor} bg-${method.textColor}/5`
-                        : 'border-gray-200 hover:border-gray-300'
-                    } ${!method.available ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className={`w-full p-4 rounded-xl border-2 transition-all ${selectedMethod === method.id
+                      ? `border-${method.textColor} bg-${method.textColor}/5`
+                      : 'border-gray-200 hover:border-gray-300'
+                      } ${!method.available ? 'opacity-50 cursor-not-allowed' : ''}`}
                   >
                     <div className="flex items-center gap-4">
                       <div className={`w-12 h-12 bg-gradient-to-br ${method.color} rounded-xl flex items-center justify-center text-white text-xl font-bold flex-shrink-0`}>
@@ -236,11 +277,10 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
                           <p className="text-xs text-red-600 mt-1">Solde insuffisant</p>
                         )}
                       </div>
-                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
-                        selectedMethod === method.id
-                          ? `border-${method.textColor} ${method.bgColor}`
-                          : 'border-gray-300'
-                      }`}>
+                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${selectedMethod === method.id
+                        ? `border-${method.textColor} ${method.bgColor}`
+                        : 'border-gray-300'
+                        }`}>
                         {selectedMethod === method.id && (
                           <CheckCircle className="w-4 h-4 text-white" />
                         )}
@@ -294,7 +334,7 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
           <div className="space-y-4">
             <div className="bg-white rounded-xl shadow-sm p-6">
               <h3 className="font-semibold text-gray-900 mb-4">Confirmez votre paiement</h3>
-              
+
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between">
                   <span className="text-sm text-gray-600">Méthode</span>
@@ -316,7 +356,7 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
 
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
                 <p className="text-xs text-blue-900">
-                  {selectedMethod === 'wallet' 
+                  {selectedMethod === 'wallet'
                     ? '💡 Le montant sera débité de votre Wallet et placé en séquestre jusqu\'à validation de livraison.'
                     : `💡 Vous allez recevoir une notification ${selectedMethod === 'flooz' ? 'Flooz' : 'T-Money'} pour confirmer le paiement.`
                   }
@@ -324,13 +364,13 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
               </div>
 
               <div className="flex gap-3">
-                <button 
+                <button
                   onClick={() => setStep('select')}
                   className="flex-1 h-11 border-2 border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50"
                 >
                   Retour
                 </button>
-                <button 
+                <button
                   onClick={handleConfirmPayment}
                   className="flex-1 h-11 bg-[#10B981] text-white rounded-lg font-semibold hover:bg-[#059669] transition-colors"
                 >
@@ -359,14 +399,14 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
                 {getUSSDCode()}
               </div>
               <div className="flex gap-2">
-                <button 
+                <button
                   onClick={handleUSSDPayment}
                   className="flex-1 py-2 bg-gray-900 text-white rounded-lg text-sm font-medium hover:bg-gray-800 flex items-center justify-center gap-2"
                 >
                   <Phone className="w-4 h-4" />
                   Composer maintenant
                 </button>
-                <button 
+                <button
                   onClick={copyUSSDCode}
                   className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50"
                   aria-label="Copier le code USSD"
@@ -386,13 +426,13 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
             </div>
 
             <div className="flex gap-3">
-              <button 
+              <button
                 onClick={() => setStep('select')}
                 className="flex-1 h-12 border-2 border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50"
               >
                 Retour
               </button>
-              <button 
+              <button
                 onClick={handleConfirmUSSD}
                 className="flex-1 h-12 bg-[#10B981] text-white rounded-xl font-semibold hover:bg-[#059669] transition-colors shadow-lg shadow-[#10B981]/20"
               >
@@ -409,7 +449,7 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
             </div>
             <h3 className="font-semibold text-gray-900 mb-2">Traitement en cours...</h3>
             <p className="text-sm text-gray-600 mb-6">
-              {selectedMethod === 'wallet' 
+              {selectedMethod === 'wallet'
                 ? 'Validation de votre paiement par Wallet'
                 : `Vérifiez votre téléphone pour la notification ${selectedMethod === 'flooz' ? 'Flooz' : 'T-Money'}`
               }
@@ -453,16 +493,14 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
               </div>
             </div>
             <div className="flex gap-3">
-              <button 
-                onClick={async () => {
-                  const text = `Reçu ELNA\nRéf: ${receiptRef}\nMontant: ${totalAmount.toLocaleString()} F\nMode: ${selectedMethod?.toUpperCase()}`;
-                  try { await navigator.clipboard.writeText(text); } catch {}
-                }}
-                className="flex-1 h-11 border-2 border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50"
+              <button
+                onClick={() => setShowReceipt(true)}
+                className="flex-1 h-11 bg-gray-900 text-white rounded-lg font-semibold hover:bg-gray-800 transition-colors flex items-center justify-center gap-2"
               >
-                Copier le reçu
+                <Download className="w-4 h-4" />
+                Voir le reçu
               </button>
-              <button 
+              <button
                 onClick={onSuccess}
                 className="flex-1 h-11 bg-[#10B981] text-white rounded-lg font-semibold hover:bg-[#059669] transition-colors"
               >
@@ -472,6 +510,10 @@ export function PaymentScreen({ amount, onBack, onSuccess }: {
           </div>
         )}
       </div>
+
+      {showReceipt && receiptData && (
+        <TransactionReceipt data={receiptData} onClose={() => setShowReceipt(false)} />
+      )}
 
       <style>{`
         @keyframes progress {

@@ -80,7 +80,7 @@ const DEFAULT_TRANSACTIONS = [
   },
 ];
 
-export function WalletScreen({ onBack }: { onBack: () => void }) {
+export function WalletScreen({ onBack, onNavigate }: { onBack: () => void; onNavigate: (route: any, params?: any) => void }) {
   const isOnline = useOnlineStatus();
   const [showBalance, setShowBalance] = useState(true);
   const [activeTab, setActiveTab] = useState<'all' | 'in' | 'out'>('all');
@@ -114,11 +114,11 @@ export function WalletScreen({ onBack }: { onBack: () => void }) {
         // We'll stick to defaults to keep it stable, but we "refresh" the cache.
         localStorage.setItem('walletData', JSON.stringify(DEFAULT_WALLET_DATA));
         localStorage.setItem('walletTransactions', JSON.stringify(DEFAULT_TRANSACTIONS));
-        
+
         // Update state (in a real app, this would be the new data from API)
         setWalletData(DEFAULT_WALLET_DATA);
         setTransactions(DEFAULT_TRANSACTIONS);
-        
+
         setIsLoading(false);
       }, 1500); // 1.5s simulated network delay
 
@@ -188,7 +188,7 @@ export function WalletScreen({ onBack }: { onBack: () => void }) {
         <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 relative overflow-hidden">
           {/* Shine effect */}
           <div className="absolute top-0 right-0 -mr-10 -mt-10 w-40 h-40 bg-white/5 rounded-full blur-3xl" />
-          
+
           <p className="text-white/80 text-sm mb-2">Solde disponible</p>
           <div className="flex items-baseline gap-2 mb-4">
             {showBalance ? (
@@ -221,134 +221,132 @@ export function WalletScreen({ onBack }: { onBack: () => void }) {
         </div>
       </div>
 
-      <div className="px-6 -mt-4">
-        {/* Quick Actions */}
-        <div className="bg-white rounded-2xl shadow-sm p-4 mb-6">
-          <div className="grid grid-cols-4 gap-3">
-            <button className="group flex flex-col items-center gap-2 transition-transform hover:scale-105 active:scale-95">
-              <div className="w-12 h-12 bg-blue-100 group-hover:bg-blue-200 rounded-xl flex items-center justify-center transition-colors">
-                <Plus className="w-6 h-6 text-blue-600" />
-              </div>
-              <span className="text-xs text-gray-700 font-medium">Recharger</span>
-            </button>
-            <button className="group flex flex-col items-center gap-2 transition-transform hover:scale-105 active:scale-95">
-              <div className="w-12 h-12 bg-green-100 group-hover:bg-green-200 rounded-xl flex items-center justify-center transition-colors">
-                <Send className="w-6 h-6 text-green-600" />
-              </div>
-              <span className="text-xs text-gray-700 font-medium">Envoyer</span>
-            </button>
-            <button className="group flex flex-col items-center gap-2 transition-transform hover:scale-105 active:scale-95">
-              <div className="w-12 h-12 bg-purple-100 group-hover:bg-purple-200 rounded-xl flex items-center justify-center transition-colors">
-                <ArrowDownLeft className="w-6 h-6 text-purple-600" />
-              </div>
-              <span className="text-xs text-gray-700 font-medium">Retirer</span>
-            </button>
-            <button className="group flex flex-col items-center gap-2 transition-transform hover:scale-105 active:scale-95">
-              <div className="w-12 h-12 bg-orange-100 group-hover:bg-orange-200 rounded-xl flex items-center justify-center transition-colors">
-                <RefreshCw className="w-6 h-6 text-orange-600" />
-              </div>
-              <span className="text-xs text-gray-700 font-medium">Historique</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
-          <div className="bg-white rounded-xl shadow-sm p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <ArrowDownLeft className="w-5 h-5 text-green-600" />
-              <span className="text-sm text-gray-600">Total reçu</span>
-            </div>
-            <p className="text-xl font-bold text-green-600">
-              {walletData.totalIn.toLocaleString()} F
-            </p>
-          </div>
-          <div className="bg-white rounded-xl shadow-sm p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <ArrowUpRight className="w-5 h-5 text-red-600" />
-              <span className="text-sm text-gray-600">Total dépensé</span>
-            </div>
-            <p className="text-xl font-bold text-red-600">
-              {walletData.totalOut.toLocaleString()} F
-            </p>
-          </div>
-        </div>
-
-        {/* Transactions */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-gray-900">Transactions</h3>
-            <button className="text-sm text-[#10B981] font-medium">Filtrer</button>
-          </div>
-
-          {/* Tabs */}
-          <div className="flex gap-2 mb-4">
-            <button
-              onClick={() => setActiveTab('all')}
-              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${activeTab === 'all'
-                ? 'bg-[#10B981] text-white'
-                : 'bg-white text-gray-700 border border-gray-200'
-                }`}
-            >
-              Toutes
-            </button>
-            <button
-              onClick={() => setActiveTab('in')}
-              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${activeTab === 'in'
-                ? 'bg-[#10B981] text-white'
-                : 'bg-white text-gray-700 border border-gray-200'
-                }`}
-            >
-              Entrées
-            </button>
-            <button
-              onClick={() => setActiveTab('out')}
-              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${activeTab === 'out'
-                ? 'bg-[#10B981] text-white'
-                : 'bg-white text-gray-700 border border-gray-200'
-                }`}
-            >
-              Sorties
-            </button>
-          </div>
-
-          {/* Transaction List */}
-          <div className="space-y-3 pb-6">
-            {filteredTransactions.map((transaction: any) => {
-              const status = getStatusBadge(transaction.status);
-              const icon = getMethodIcon(transaction.method);
-
-              return (
-                <div key={transaction.id} className="bg-white rounded-xl shadow-sm p-4 animate-in slide-in-from-bottom-2 duration-300">
-                  <div className="flex items-start gap-3">
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-xl ${transaction.type === 'in' ? 'bg-green-100' : 'bg-red-100'
-                      }`}>
-                      {icon}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between mb-1">
-                        <h4 className="font-semibold text-gray-900 text-sm">
-                          {transaction.title}
-                        </h4>
-                        <span className={`text-sm font-bold ${transaction.amount > 0 ? 'text-green-600' : 'text-red-600'
-                          }`}>
-                          {transaction.amount > 0 ? '+' : ''}{transaction.amount.toLocaleString()} F
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-600 mb-2">{transaction.description}</p>
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-gray-500">
-                          {transaction.date} • {transaction.time}
-                        </span>
-                        <span className={`text-xs px-2 py-0.5 rounded-full ${status.bg} ${status.text}`}>
-                          {status.label}
-                        </span>
-                      </div>
-                    </div>
+      <div className="px-4 sm:px-6 -mt-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+          {/* Quick Actions */}
+          <div className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-4 flex flex-col justify-center">
+            <div className="grid grid-cols-4 gap-3">
+              {[
+                { label: 'Recharger', icon: <Plus className="w-6 h-6 text-blue-600 dark:text-blue-400" />, bg: 'bg-blue-100 dark:bg-blue-900/30', route: 'payment', params: { mode: 'topup' } },
+                { label: 'Envoyer', icon: <Send className="w-6 h-6 text-green-600 dark:text-green-400" />, bg: 'bg-green-100 dark:bg-green-900/30', route: 'wallet-send', params: {} },
+                { label: 'Retirer', icon: <ArrowDownLeft className="w-6 h-6 text-purple-600 dark:text-purple-400" />, bg: 'bg-purple-100 dark:bg-purple-900/30', route: 'wallet-withdraw', params: {} },
+                { label: 'Historique', icon: <RefreshCw className="w-6 h-6 text-orange-600 dark:text-orange-400" />, bg: 'bg-orange-100 dark:bg-orange-900/30', route: 'wallet-history', params: {} },
+              ].map((action, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => onNavigate(action.route as any, action.params)}
+                  className="group flex flex-col items-center gap-2 transition-transform hover:scale-105 active:scale-95"
+                >
+                  <div className={`w-12 h-12 ${action.bg} group-hover:opacity-80 rounded-xl flex items-center justify-center transition-colors`}>
+                    {action.icon}
                   </div>
-                </div>
-              );
-            })}
+                  <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">{action.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Mini Stats Card for Desktop */}
+          <div className="hidden lg:flex flex-col gap-3">
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 flex-1 flex flex-col justify-center">
+              <div className="flex items-center gap-2 mb-2">
+                <ArrowDownLeft className="w-5 h-5 text-green-600" />
+                <span className="text-sm text-gray-600 dark:text-gray-400">Total reçu</span>
+              </div>
+              <p className="text-xl font-bold text-green-600 dark:text-green-400">
+                {walletData.totalIn.toLocaleString()} F
+              </p>
+            </div>
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 flex-1 flex flex-col justify-center">
+              <div className="flex items-center gap-2 mb-2">
+                <ArrowUpRight className="w-5 h-5 text-red-600" />
+                <span className="text-sm text-gray-600 dark:text-gray-400">Total dépensé</span>
+              </div>
+              <p className="text-xl font-bold text-red-600 dark:text-red-400">
+                {walletData.totalOut.toLocaleString()} F
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            {/* Transactions */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-gray-900 dark:text-white">Transactions</h3>
+                <button className="text-sm text-[#10B981] font-medium">Filtrer</button>
+              </div>
+
+              {/* Tabs */}
+              <div className="flex gap-2 mb-4">
+                {(['all', 'in', 'out'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setActiveTab(tab)}
+                    className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${activeTab === tab
+                      ? 'bg-[#10B981] text-white shadow-md shadow-[#10B981]/20'
+                      : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-400 border border-gray-200 dark:border-gray-700'
+                      }`}
+                  >
+                    {tab === 'all' ? 'Toutes' : tab === 'in' ? 'Entrées' : 'Sorties'}
+                  </button>
+                ))}
+              </div>
+
+              {/* Transaction List */}
+              <div className="space-y-3 pb-6">
+                {filteredTransactions.map((transaction: any) => {
+                  const status = getStatusBadge(transaction.status);
+                  const icon = getMethodIcon(transaction.method);
+
+                  return (
+                    <div key={transaction.id} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 hover:shadow-md transition-shadow active:scale-[0.99] transition-transform duration-200">
+                      <div className="flex items-start gap-3">
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-xl shrink-0 ${transaction.type === 'in' ? 'bg-green-100 dark:bg-green-900/30' : 'bg-red-100 dark:bg-red-900/30'
+                          }`}>
+                          {icon}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between mb-1">
+                            <h4 className="font-semibold text-gray-900 dark:text-white text-sm truncate mr-2">
+                              {transaction.title}
+                            </h4>
+                            <span className={`text-sm font-bold shrink-0 ${transaction.amount > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                              }`}>
+                              {transaction.amount > 0 ? '+' : ''}{transaction.amount.toLocaleString()} F
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-600 dark:text-gray-400 mb-2 truncate">{transaction.description}</p>
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs text-gray-500 dark:text-gray-500">
+                              {transaction.date} • {transaction.time}
+                            </span>
+                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${status.bg} ${status.text} dark:opacity-80`}>
+                              {status.label}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:block hidden">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-6 sticky top-24">
+              <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Conseil Elna</h3>
+              <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-900/30 rounded-xl p-4 mb-4">
+                <p className="text-sm text-blue-800 dark:text-blue-300 leading-relaxed">
+                  Utilisez le <strong>paiement escrow</strong> pour sécuriser vos transactions avec de nouveaux fournisseurs.
+                </p>
+              </div>
+              <button className="w-full py-3 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 rounded-xl text-sm font-bold transition-colors">
+                En savoir plus
+              </button>
+            </div>
           </div>
         </div>
       </div>
